@@ -1,0 +1,17 @@
+// Database schema. Conventions:
+// - Models PascalCase singular, fields camelCase; one file per model in prisma/ (<model-kebab>.prisma), enums in enums.prisma
+// - Primary keys: `id String @id @default(uuid(7)) @db.Uuid` (UUIDv7: time-ordered, so `orderBy: { id: 'desc' }` is newest first)
+// - Keep Prisma's default constraint names: exceptionFilter derives the field name of a P2002 / P2003 from them
+// After a change: `bun run prisma:migrate --name <change>` (creates and applies a migration), then `bun run prisma:generate`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  // Bun runtime; Prisma 7 query compiler (no Rust engine) through the pg driver adapter
+  runtime      = "bun"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

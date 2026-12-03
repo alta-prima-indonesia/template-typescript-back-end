@@ -1,0 +1,43 @@
+{
+	"name": "template-typescript-back-end",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "bun build ./src/index.ts --compile --format=esm --bytecode --minify --sourcemap --no-compile-autoload-bunfig --outfile ./dist/server",
+		"check": "bun run typecheck && bun run lint && bun run test",
+		"db:down": "docker compose down",
+		"db:up": "docker compose up -d --wait db",
+		"deps:check": "bun scripts/check-deps.ts && bun run check",
+		"deps:upgrade": "bun scripts/upgrade-deps.ts",
+		"dev": "bun run --hot src/index.ts | pino-pretty",
+		"fix": "biome check --fix .",
+		"format": "biome format --write .",
+		"lint": "biome check .",
+		"prisma:deploy": "prisma migrate deploy",
+		"prisma:generate": "prisma generate",
+		"prisma:migrate": "prisma migrate dev",
+		"start": "./dist/server",
+		"test": "bun test",
+		"test:coverage": "bun test --coverage",
+		"typecheck": "tsc --version && tsc --noEmit"
+	},
+	"dependencies": {
+		"@hono/standard-validator": "^0.4.1",
+		"@prisma/adapter-pg": "7.10.1",
+		"@prisma/client": "7.10.1",
+		"@scalar/hono-api-reference": "^0.12.17",
+		"@valibot/to-json-schema": "^1.8.0",
+		"hono": "^4.13.14",
+		"hono-openapi": "^1.5.0",
+		"pino": "^10.4.0",
+		"valibot": "^1.5.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.4",
+		"@types/bun": "^1.4.4",
+		"pino-pretty": "^13.2.0",
+		"prisma": "7.10.1",
+		"typescript": "^7.0.2"
+	},
+	"packageManager": "bun@1.4.4"
+}

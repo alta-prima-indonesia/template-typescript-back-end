@@ -1,0 +1,40 @@
+# bunfig.toml — Bun + Hono + Prisma 7 (adapter-pg) + TypeScript
+# Ref: https://bun.com/docs/runtime/bunfig
+
+# Disable anonymous crash reports
+telemetry = false
+
+[install]
+# Strict pnpm-style layout; undeclared deps are not importable
+linker = "isolated"
+# Shared global store: node_modules/.bun/* symlink into ~/.bun/install/cache (~144MB vs ~444MB per checkout).
+# Dockerfile turns it off: symlinks escape /app and break COPY --from / cache mounts
+globalStore = true
+# `bun add` writes ^ ranges; bun.lock pins the installed versions (the Dockerfile installs with --frozen-lockfile)
+exact = false
+# Install peer deps (default; e.g. @prisma/client -> prisma). pg + @types/pg are regular deps of @prisma/adapter-pg
+peer = true
+# Text lockfile (bun.lock), diffable in PRs
+saveTextLockfile = true
+# Max parallel lifecycle scripts
+concurrentScripts = 4
+# No runtime auto-install when node_modules is missing; require `bun install`
+auto = "disable"
+# Supply-chain guard: reject versions published < 3 days ago (seconds); also applies to `bun update --latest`
+minimumReleaseAge = 259200
+minimumReleaseAgeExcludes = []
+
+[run]
+# Alias `node` -> `bun` for scripts and bins (prisma, tsc); matches Docker runtime (oven/bun, no node)
+bun = true
+# Exit when parent exits; kill all descendants on exit (no orphans from `--hot`/prisma)
+noOrphans = true
+
+[test]
+# Validates env, guards against non-test DBs, applies migrations; see tests/setup.ts
+preload = ["./tests/setup.ts"]
+# Exclude generated Prisma client, test files and test/tooling helpers from coverage
+coverageSkipTestFiles = true
+coveragePathIgnorePatterns = ["src/generated/**", "tests/**", "scripts/**"]
+coverageReporter = ["text", "lcov"]
+coverageDir = "coverage"

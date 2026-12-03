@@ -1,0 +1,1111 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.4/schema.json",
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": {
+					"level": "on",
+					"options": {
+						"groups": [
+							[
+								{
+									"source": ":NODE:",
+									"type": false
+								},
+								{
+									"source": ":PACKAGE_WITH_PROTOCOL:",
+									"type": false
+								},
+								{
+									"source": ":PACKAGE:",
+									"type": false
+								}
+							],
+							":BLANK_LINE:",
+							[
+								{
+									"source": ":ALIAS:",
+									"type": false
+								},
+								{
+									"source": ":PATH:",
+									"type": false
+								}
+							],
+							":BLANK_LINE:",
+							{
+								"type": true
+							}
+						],
+						"identifierOrder": "lexicographic",
+						"sortBareImports": true
+					}
+				},
+				"useSortedEnumMembers": "on",
+				"useSortedInterfaceMembers": "on",
+				"useSortedKeys": "on",
+				"useSortedPackageJson": "on",
+				"useSortedTypeFields": "on"
+			}
+		},
+		"enabled": true,
+		// All source + config (tests/, scripts/, prisma.config.ts, *.jsonc); build output and generated code stay out
+		"includes": [
+			"**/*.{ts,mts,cts,js,mjs,cjs,json,jsonc}",
+			"!**/node_modules",
+			"!**/dist",
+			"!**/coverage",
+			"!**/src/generated"
+		]
+	},
+	"files": {
+		"ignoreUnknown": true,
+		"includes": [
+			"**",
+			"!**/node_modules",
+			"!**/.git",
+			"!**/dist",
+			"!**/src/generated",
+			"!**/*.d.ts",
+			"!**/bun.lock",
+			"!**/bunfig.toml",
+			// Machine-local Claude Code permissions, rewritten by the tool (ignored only by the global gitignore)
+			"!**/.claude/settings.local.json"
+		]
+	},
+	"formatter": {
+		"bracketSpacing": true,
+		"delimiterSpacing": false,
+		"enabled": true,
+		"expand": "always",
+		"indentStyle": "tab",
+		"indentWidth": 1,
+		"lineEnding": "lf",
+		"lineWidth": 180,
+		"trailingNewline": true
+	},
+	"javascript": {
+		// Language-specific only; indent/lineWidth/lineEnding/expand inherit from top-level `formatter`
+		"formatter": {
+			"arrowParentheses": "always",
+			"operatorLinebreak": "after",
+			"quoteProperties": "asNeeded",
+			"quoteStyle": "single",
+			"semicolons": "asNeeded",
+			"trailingCommas": "all"
+		},
+		"linter": {
+			"enabled": true
+		}
+	},
+	"json": {
+		"formatter": {
+			// Explicit: JS uses "all"; JSON must not
+			"trailingCommas": "none"
+		}
+	},
+	"linter": {
+		// No auto-enabled framework rules; every active rule is listed below
+		"domains": {
+			"astro": "none",
+			"drizzle": "none",
+			"next": "none",
+			"playwright": "none",
+			"project": "none",
+			"qwik": "none",
+			"react": "none",
+			"reactNative": "none",
+			"solid": "none",
+			"svelte": "none",
+			"tailwind": "none",
+			"test": "none",
+			"turborepo": "none",
+			"types": "none",
+			"vue": "none"
+		},
+		"enabled": true,
+		// JSON linted too: package.json (deps/scripts), biome.jsonc, tsconfig.json
+		"includes": [
+			"**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc}"
+		],
+		"rules": {
+			// Stack: Bun + Hono + Prisma 7 (adapter-pg) + Valibot, TS-only ESM, no JSX/CSS/GraphQL.
+			// `preset: none` = no implicit rules. Every JS/TS/JSON rule is listed explicitly (on or off).
+			// Unlisted = off: a11y, JSX/React/Vue/Svelte/Qwik/Solid/Astro/Next, CSS, GraphQL, HTML, Playwright, Tailwind, Drizzle.
+			// Explicit rule config overrides `domains`; type-aware rules (types/project domain) work without enabling the domain.
+			// Nursery rules are pinned via exact @biomejs/biome version; re-check on upgrade.
+			"complexity": {
+				"noAdjacentSpacesInRegex": "error",
+				"noArguments": "error",
+				"noBannedTypes": "error",
+				"noCommaOperator": "error",
+				"noDivRegex": "off", // cosmetic; no bug class
+				"noEmptyTypeParameters": "error",
+				"noExcessiveCognitiveComplexity": {
+					"level": "warn",
+					"options": {
+						"maxAllowedComplexity": 20
+					}
+				},
+				"noExcessiveLinesPerFunction": "off", // cognitive complexity is the better signal
+				"noExcessiveNestedCallbacks": "warn",
+				"noExcessiveNestedTestSuites": "warn",
+				"noExtraBooleanCast": "error",
+				"noFlatMapIdentity": "error",
+				"noForEach": "warn", // for...of: works with await/break; forEach(async) swallows promises
+				"noImplicitCoercions": "warn", // Number(x)/Boolean(x) over +x/!!x
+				"noRedundantDefaultExport": "error",
+				"noStaticOnlyClass": "error",
+				"noThisInStatic": "error",
+				"noUnnecessaryTemplateExpression": "error",
+				"noUselessCatch": "error",
+				"noUselessCatchBinding": "error",
+				"noUselessConstructor": "error",
+				"noUselessContinue": "error",
+				"noUselessEmptyExport": "error",
+				"noUselessEscapeInRegex": "error",
+				"noUselessLabel": "error",
+				"noUselessLoneBlockStatements": "error",
+				"noUselessRename": "error",
+				"noUselessReturn": "error",
+				"noUselessStringConcat": "error",
+				"noUselessStringRaw": "error",
+				"noUselessSwitchCase": "error",
+				"noUselessTernary": "error",
+				"noUselessThisAlias": "error",
+				"noUselessTypeConstraint": "error",
+				"noUselessUndefined": "warn",
+				"noUselessUndefinedInitialization": "error",
+				"noVoid": "off", // `void promise` is the accepted opt-out for noFloatingPromises
+				"useArrayFind": "error",
+				"useArraySome": "error",
+				"useArrowFunction": "error",
+				"useDateNow": "error",
+				"useFlatMap": "error",
+				"useIndexOf": "error",
+				"useLiteralKeys": "off", // conflicts with tsconfig noPropertyAccessFromIndexSignature (requires obj['key'])
+				"useMathMinMax": "error",
+				"useMaxParams": "warn", // default max 4; pass an options object instead
+				"useNumericLiterals": "error",
+				"useOptionalChain": "error",
+				"useRegexLiterals": "error",
+				"useRegexpTest": "error",
+				"useSimpleNumberKeys": "error",
+				"useSimplifiedLogicExpression": "off", // De Morgan rewrites often hurt readability
+				"useWhile": "error"
+			},
+			"correctness": {
+				"noConstAssign": "error",
+				"noConstantCondition": "error",
+				"noConstantMathMinMaxClamp": "error",
+				"noConstructorReturn": "error",
+				"noEmptyCharacterClassInRegex": "error",
+				"noEmptyPattern": "error",
+				"noGlobalDirnameFilename": "error", // ESM: use import.meta.dir / import.meta.path
+				"noGlobalObjectCalls": "error",
+				"noInnerDeclarations": "error",
+				"noInvalidBuiltinInstantiation": "error",
+				"noInvalidConstructorSuper": "error",
+				"noInvalidUseBeforeDeclaration": "error",
+				"noNodejsModules": "off", // node:* builtins are native in Bun
+				"noNonoctalDecimalEscape": "error",
+				"noPrecisionLoss": "error",
+				"noPrivateImports": "error",
+				"noProcessGlobal": "off", // `process` is a Bun global
+				"noSelfAssign": "error",
+				"noSetterReturn": "error",
+				"noStringCaseMismatch": "error",
+				"noSwitchDeclarations": "error",
+				"noUndeclaredDependencies": "error", // isolated linker: undeclared deps fail at runtime
+				"noUndeclaredVariables": "off", // tsc (strict) already reports; Biome lacks Bun globals
+				"noUnreachable": "error",
+				"noUnreachableSuper": "error",
+				"noUnresolvedImports": "error", // resolves tsconfig `@/*` paths; flags missing modules in the editor before tsc
+				"noUnsafeFinally": "error",
+				"noUnsafeOptionalChaining": "error",
+				"noUnusedFunctionParameters": "warn", // prefix `_` to keep a required positional param
+				"noUnusedImports": "error",
+				"noUnusedInstantiation": "error",
+				"noUnusedLabels": "error",
+				"noUnusedPrivateClassMembers": "error",
+				"noUnusedVariables": {
+					"level": "error",
+					"options": {
+						"ignoreRestSiblings": true
+					}
+				},
+				"noVoidTypeReturn": "error",
+				"useImportExtensions": "off", // moduleResolution bundler: extensionless imports
+				"useIsNan": "error",
+				"useJsonImportAttributes": "off", // Bun + resolveJsonModule; attributes add noise only
+				"useParseIntRadix": "error",
+				"useSingleJsDocAsterisk": "error",
+				"useValidForDirection": "error",
+				"useValidTypeof": "error",
+				"useYield": "error"
+			},
+			"nursery": {
+				"noBaseToString": "error",
+				"noBunModules": "off", // Bun is the runtime
+				"noExtendNative": "error",
+				// Catches fetch()/local async calls, but NOT Prisma calls (Biome cannot infer the generated client types,
+				// verified even with src/generated indexed). Always `await` prisma.* explicitly; tsc does not check this either.
+				"noFloatingPromises": "error",
+				"noImpliedEval": "error",
+				"noJsonUnsafeValues": "error",
+				"noJsRestrictedProperties": "off", // no restricted property list
+				"noMeaninglessVoidOperator": "error",
+				"noMisleadingReturnType": "warn",
+				"noMisusedPromises": "error", // async callback where sync expected (forEach, if, spread)
+				"noNegationInEqualityCheck": "error",
+				"noRestrictedDependencies": "warn", // flags deps with built-in/lighter alternatives
+				"noReturnInFinally": "error",
+				"noSelfImport": "error",
+				"noThisOutsideOfClass": "error",
+				"noUnmodifiedLoopCondition": "error",
+				"noUnsafePlusOperands": "error",
+				"noUnsafeTypeAssertion": "off", // Prisma meta needs `as`; tsc strict covers the rest
+				"noUselessTypeConversion": "error",
+				"noXorAsExponentiation": "error",
+				"useAwaitThenable": "error",
+				"useConsistentFunctionStyle": {
+					"level": "error",
+					"options": {
+						"allowArrowFunctions": true,
+						"style": "expression"
+					}
+				},
+				"useConsistentObjectKeys": "error",
+				"useDisposables": "error",
+				"useExhaustiveSwitchCases": "error",
+				"useExplicitReturnType": "off", // inference preferred; Hono RPC relies on inferred handler types
+				"useExplicitType": "off", // inference preferred
+				"useFlatMathMinMax": "error",
+				"useIncludes": "error",
+				"useModernMathApis": "error",
+				"useNullishCoalescing": "error", // `??` keeps 0/''/false
+				"usePromiseRejectErrors": "error",
+				"useRegexpExec": "error",
+				"useStrictBooleanExpressions": "off", // too noisy with optional fields; tsc strict + noUnnecessaryConditions cover it
+				"useStringStartsEndsWith": "error",
+				"useValidTestTitle": "error"
+			},
+			"performance": {
+				"noAccumulatingSpread": "error",
+				"noAwaitInLoops": "warn", // N+1 hint; use Promise.all or a batched Prisma query
+				"noBarrelFile": "error", // routers are mounted in app.ts; import each symbol from its defining file
+				"noDelete": "error",
+				"noDynamicNamespaceImportAccess": "error",
+				"noNamespaceImport": "error",
+				"noReExportAll": "error",
+				"useTopLevelRegex": "error" // compile regex once, not per request
+			},
+			// Disable Biome defaults (recommended); only rules listed here run
+			"preset": "none",
+			"security": {
+				"noGlobalEval": "error",
+				"noScriptUrl": "error",
+				// 50: skips long identifiers (e.g. PrismaClientKnownRequestError); still catches API keys/JWTs
+				"noSecrets": {
+					"level": "error",
+					"options": {
+						"entropyThreshold": 50
+					}
+				}
+			},
+			"style": {
+				"noCommonJs": "error",
+				"noContinue": "off",
+				"noDefaultExport": "error", // named exports keep import names = definition names (grep, rename); prisma.config.ts is overridden
+				"noDoneCallback": "error",
+				"noEnum": "error", // tsconfig erasableSyntaxOnly; use `as const` objects (like Prisma enums)
+				"noExcessiveClassesPerFile": "off",
+				"noExcessiveLinesPerFile": "off",
+				"noExportedImports": "error",
+				"noIncrementDecrement": "off",
+				"noInferrableTypes": "error",
+				"noMagicNumbers": "off", // HTTP status codes, ports, durations
+				"noMultiAssign": "error",
+				"noMultilineString": "error",
+				"noNamespace": "error", // `declare module` augmentation is still allowed
+				"noNegationElse": "off",
+				"noNestedTernary": "error",
+				"noNonNullAssertion": "error", // pairs with noUncheckedIndexedAccess; narrow instead of `!`
+				"noParameterAssign": "error",
+				"noParameterProperties": "error", // tsconfig erasableSyntaxOnly
+				"noProcessEnv": "error", // read config from validated env (env.ts), not process.env
+				"noRestrictedGlobals": "off",
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"paths": {
+							"@prisma/client": "Import from '@/generated/prisma/client' (prisma-client generator).",
+							"axios": "Use built-in fetch.",
+							"bcrypt": "Use Bun.password.",
+							"bcryptjs": "Use Bun.password.",
+							"dayjs": "Use date-fns.",
+							"dotenv": "Bun loads .env natively; Prisma CLI uses process.loadEnvFile().",
+							"jsonwebtoken": "Use hono/jwt.",
+							"moment": "Use date-fns.",
+							"node-fetch": "Use built-in fetch.",
+							"uuid": "Use Bun.randomUUIDv7() or crypto.randomUUID()."
+						}
+					}
+				},
+				"noRestrictedTypes": "off",
+				"noShoutyConstants": "error",
+				"noSubstr": "error",
+				"noTernary": "off",
+				"noTopLevelLiterals": "error",
+				"noUnusedTemplateLiteral": "error",
+				"noUselessElse": "error",
+				"noYodaExpression": "error",
+				"useArrayLiterals": "error",
+				"useAsConstAssertion": "error",
+				"useAtIndex": "error",
+				"useBlockStatements": "error",
+				"useCollapsedElseIf": "error",
+				"useCollapsedIf": "error",
+				"useConsistentArrayType": {
+					"level": "error",
+					"options": {
+						"syntax": "shorthand"
+					}
+				},
+				"useConsistentArrowReturn": {
+					"level": "error",
+					"options": {
+						"style": "asNeeded"
+					}
+				},
+				"useConsistentBuiltinInstantiation": "error",
+				"useConsistentEnumValueType": "off", // noEnum
+				"useConsistentMemberAccessibility": "off", // function-first codebase
+				"useConsistentMethodSignatures": {
+					"level": "error",
+					"options": {
+						"style": "property" // property signatures are checked contravariantly (strictFunctionTypes)
+					}
+				},
+				"useConsistentObjectDefinitions": {
+					"level": "error",
+					"options": {
+						"syntax": "shorthand"
+					}
+				},
+				"useConsistentTestIt": {
+					"level": "error",
+					"options": {
+						"function": "test",
+						"withinDescribe": "test"
+					}
+				},
+				"useConsistentTypeDefinitions": {
+					"level": "error",
+					"options": {
+						"style": "type"
+					}
+				},
+				"useConst": "error",
+				"useDefaultParameterLast": "error",
+				"useDefaultSwitchClause": "off", // useExhaustiveSwitchCases checks unions instead
+				"useDestructuring": "warn",
+				"useEnumInitializers": "off", // noEnum
+				"useErrorCause": "error",
+				"useExplicitLengthCheck": "error",
+				"useExponentiationOperator": "error",
+				"useExportsLast": "off",
+				"useExportType": "error",
+				"useFilenamingConvention": {
+					"level": "error",
+					"options": {
+						"filenameCases": [
+							"kebab-case"
+						],
+						"requireAscii": true
+					}
+				},
+				"useForOf": "error",
+				"useGlobalThis": "error",
+				"useGroupedAccessorPairs": "error",
+				"useImportsFirst": "error",
+				"useImportType": {
+					"level": "error",
+					"options": {
+						"style": "separatedType" // matches organizeImports type-only group
+					}
+				},
+				"useLiteralEnumMembers": "off", // noEnum
+				"useNamedCaptureGroup": "warn",
+				"useNamingConvention": "off", // env keys, HTTP headers, Prisma/DB fields follow external casing
+				"useNodeAssertStrict": "error",
+				"useNodejsImportProtocol": "error",
+				"useNumberNamespace": "error",
+				"useNumericSeparators": "error",
+				"useObjectSpread": "error",
+				"useReadonlyClassProperties": "error",
+				"useReduceTypeParameter": "error",
+				"useShorthandAssign": "error",
+				"useShorthandFunctionType": "error",
+				"useSingleVarDeclarator": "error",
+				"useSpreadOverApply": "error",
+				"useSymbolDescription": "error",
+				"useTemplate": "error",
+				"useTestHooksInOrder": "error",
+				"useTestHooksOnTop": "error",
+				"useThisInClassMethods": "error",
+				"useThrowNewError": "error",
+				"useThrowOnlyError": "error",
+				"useTrimStartEnd": "error",
+				"useUnicodeRegex": "off", // ASCII-only patterns; flag adds no value
+				"useUnifiedTypeSignatures": "error",
+				"useVarsOnTop": "off" // noVar forbids var
+			},
+			"suspicious": {
+				"noAlert": "error",
+				"noApproximativeNumericConstant": "error",
+				"noAssignInExpressions": "error",
+				"noAsyncPromiseExecutor": "error",
+				"noBiomeFirstException": "error",
+				"noBitwiseOperators": "error", // likely a typo for && / ||; disable per line if intended
+				"noCatchAssign": "error",
+				"noClassAssign": "error",
+				"noCompareNegZero": "error",
+				"noConditionalExpect": "error",
+				"noConfusingLabels": "error",
+				"noConfusingVoidType": "error",
+				"noConsole": "error", // server code logs through pino (src/core/logger); CLI entrypoints are exempt below
+				"noConstantBinaryExpressions": "error",
+				"noConstEnum": "error",
+				"noControlCharactersInRegex": "error",
+				"noDebugger": "error",
+				"noDeprecatedImports": "error", // a dependency's @deprecated export; deprecated methods are not detected (tsc 7 has no deprecation diagnostics)
+				"noDoubleEquals": {
+					"level": "error",
+					"options": {
+						"ignoreNull": false
+					}
+				},
+				"noDuplicateCase": "error",
+				"noDuplicateClassMembers": "error",
+				"noDuplicateDependencies": "error",
+				"noDuplicateElseIf": "error",
+				"noDuplicateEnumValues": "error",
+				"noDuplicateObjectKeys": "error",
+				"noDuplicateParameters": "error",
+				"noDuplicateTestHooks": "error",
+				"noEmptyBlockStatements": "error", // add a comment when empty on purpose
+				"noEmptyInterface": "error",
+				"noEmptyObjectKeys": "error",
+				"noEmptySource": "error",
+				"noEqualsToNull": "error",
+				"noEvolvingTypes": "error",
+				"noExplicitAny": "error",
+				"noExportsInTest": "error",
+				"noExtraNonNullAssertion": "error",
+				"noFallthroughSwitchClause": "error",
+				"noFocusedTests": "error",
+				"noForIn": "error", // use Object.keys/entries
+				"noFunctionAssign": "error",
+				"noGlobalAssign": "error",
+				"noGlobalIsFinite": "error",
+				"noGlobalIsNan": "error",
+				"noIdenticalTestTitle": "error",
+				"noImplicitAnyLet": "error",
+				"noImportAssign": "error",
+				"noImportCycles": "error",
+				"noIrregularWhitespace": "error",
+				"noLabelVar": "error",
+				"noLoopFunc": "error",
+				"noMisleadingCharacterClass": "error",
+				"noMisleadingInstantiator": "error",
+				"noMisplacedAssertion": "error",
+				"noMisrefactoredShorthandAssign": "error",
+				"noNestedPromises": "error",
+				"noNonNullAssertedOptionalChain": "error",
+				"noOctalEscape": "error",
+				"noParametersOnlyUsedInRecursion": "error",
+				"noProto": "error",
+				"noPrototypeBuiltins": "error",
+				"noQuickfixBiome": "error",
+				"noRedeclare": "error",
+				"noRedundantUseStrict": "error",
+				"noReturnAssign": "error",
+				"noSelfCompare": "error",
+				"noShadow": "error",
+				"noShadowRestrictedNames": "error",
+				"noSkippedTests": "warn",
+				"noSparseArray": "error",
+				"noTemplateCurlyInString": "error",
+				"noThenProperty": "error",
+				"noTsIgnore": "error", // use @ts-expect-error
+				"noUnassignedVariables": "error",
+				"noUnnecessaryConditions": "error",
+				"noUnsafeDeclarationMerging": "error",
+				"noUnsafeNegation": "error",
+				"noUntrustedLicenses": "off", // no license allowlist defined
+				"noUnusedExpressions": "error",
+				"noUselessEscapeInString": "error",
+				"noUselessRegexBackrefs": "error",
+				"noVar": "error",
+				"noWith": "error",
+				"useAdjacentOverloadSignatures": "error",
+				"useArraySortCompare": "error",
+				"useAwait": "off", // Hono MiddlewareHandler must return a Promise; async without await is valid there
+				"useBiomeIgnoreFolder": "error",
+				"useDefaultSwitchClauseLast": "error",
+				"useDeprecatedDate": "off", // no @deprecated removal workflow
+				"useErrorMessage": "error",
+				"useExpect": "error",
+				"useGetterReturn": "error",
+				"useGuardForIn": "off", // noForIn
+				"useIsArray": "error",
+				"useIterableCallbackReturn": "error",
+				"useNamespaceKeyword": "error",
+				"useNumberToFixedDigitsArgument": "error",
+				"useRequiredScripts": {
+					"level": "error",
+					"options": {
+						"requiredScripts": [
+							"build",
+							"dev",
+							"lint",
+							"start",
+							"test",
+							"typecheck"
+						]
+					}
+				},
+				"useStaticResponseMethods": "error",
+				"useStrictMode": "off" // ESM is always strict
+			}
+		}
+	},
+	"overrides": [
+		{
+			"assist": {
+				"actions": {
+					"source": {
+						"useSortedKeys": "off"
+					}
+				}
+			},
+			"includes": [
+				"package.json"
+			]
+		},
+		{
+			// CLI entrypoints: console output and sequential DB writes / installs are intended
+			"includes": [
+				"scripts/**",
+				"src/env.ts"
+			],
+			"linter": {
+				"rules": {
+					"performance": {
+						"noAwaitInLoops": "off"
+					},
+					"suspicious": {
+						"noConsole": "off"
+					}
+				}
+			}
+		},
+		{
+			// Bun test files: the only place lint is relaxed (no biome-ignore comments anywhere). Fixtures may look like
+			// secrets (Unicode, URLs), and some tests await in order on purpose (rate-limit counters, list ordering)
+			"includes": [
+				"**/*.test.ts",
+				"**/*.spec.ts"
+			],
+			"linter": {
+				"rules": {
+					"performance": {
+						"noAwaitInLoops": "off"
+					},
+					"security": {
+						"noSecrets": "off"
+					},
+					"style": {
+						"noNonNullAssertion": "off"
+					}
+				}
+			}
+		},
+		// Prisma CLI loads the default export
+		{
+			"includes": [
+				"prisma.config.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noDefaultExport": "off"
+					}
+				}
+			}
+		},
+		// Import boundaries (docs/conventions.md#imports). `group` matches the specifier as written; the last matching override's
+		// `patterns` replace earlier ones, so each block restates the full list,
+		// and `paths` too: an override's options replace the base options
+		{
+			"includes": [
+				"src/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"@prisma/client": "Import from '@/generated/prisma/client' (prisma-client generator).",
+									"axios": "Use built-in fetch.",
+									"bcrypt": "Use Bun.password.",
+									"bcryptjs": "Use Bun.password.",
+									"dayjs": "Use date-fns.",
+									"dotenv": "Bun loads .env natively; Prisma CLI uses process.loadEnvFile().",
+									"jsonwebtoken": "Use hono/jwt.",
+									"moment": "Use date-fns.",
+									"node-fetch": "Use built-in fetch.",
+									"uuid": "Use Bun.randomUUIDv7() or crypto.randomUUID()."
+								},
+								"patterns": [
+									{
+										"group": [
+											":PATH:"
+										],
+										"message": "Use the '@/' alias; relative imports are not allowed in src/ (a router may import './actions/*')."
+									},
+									{
+										"group": [
+											"@/modules/*/actions/**"
+										],
+										"message": "Actions are private to their module: only the module's <m>.routes.ts imports them, via './actions/*'."
+									},
+									{
+										"group": [
+											"@/modules/*/*.routes",
+											"@/modules/*/*.routes.ts"
+										],
+										"message": "Routers are mounted only in src/app.ts."
+									},
+									{
+										"group": [
+											"hono/http-exception",
+											"@hono/standard-validator",
+											"hono-openapi",
+											"@scalar/hono-api-reference"
+										],
+										"message": "Use the core wrappers: an AppError subclass from '@/core/errors/app-error' and validate() from '@/core/http/validator', describeApi() from '@/core/http/openapi'."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/modules/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"@prisma/client": "Import from '@/generated/prisma/client' (prisma-client generator).",
+									"axios": "Use built-in fetch.",
+									"bcrypt": "Use Bun.password.",
+									"bcryptjs": "Use Bun.password.",
+									"dayjs": "Use date-fns.",
+									"dotenv": "Bun loads .env natively; Prisma CLI uses process.loadEnvFile().",
+									"jsonwebtoken": "Use hono/jwt.",
+									"moment": "Use date-fns.",
+									"node-fetch": "Use built-in fetch.",
+									"uuid": "Use Bun.randomUUIDv7() or crypto.randomUUID()."
+								},
+								"patterns": [
+									{
+										"group": [
+											":PATH:"
+										],
+										"message": "Use the '@/' alias; relative imports are not allowed in src/ (a router may import './actions/*')."
+									},
+									{
+										"group": [
+											"@/modules/*/actions/**"
+										],
+										"message": "Actions are private to their module: only the module's <m>.routes.ts imports them, via './actions/*'."
+									},
+									{
+										"group": [
+											"@/modules/*/*.routes",
+											"@/modules/*/*.routes.ts"
+										],
+										"message": "Routers are mounted only in src/app.ts."
+									},
+									{
+										"group": [
+											"hono/http-exception",
+											"@hono/standard-validator",
+											"hono-openapi",
+											"@scalar/hono-api-reference"
+										],
+										"message": "Use the core wrappers: an AppError subclass from '@/core/errors/app-error' and validate() from '@/core/http/validator', describeApi() from '@/core/http/openapi'."
+									},
+									{
+										"group": [
+											"@/prisma"
+										],
+										"message": "Use c.get('prisma') in handlers; actions receive it as a parameter."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/modules/*/*.routes.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"@prisma/client": "Import from '@/generated/prisma/client' (prisma-client generator).",
+									"axios": "Use built-in fetch.",
+									"bcrypt": "Use Bun.password.",
+									"bcryptjs": "Use Bun.password.",
+									"dayjs": "Use date-fns.",
+									"dotenv": "Bun loads .env natively; Prisma CLI uses process.loadEnvFile().",
+									"jsonwebtoken": "Use hono/jwt.",
+									"moment": "Use date-fns.",
+									"node-fetch": "Use built-in fetch.",
+									"uuid": "Use Bun.randomUUIDv7() or crypto.randomUUID()."
+								},
+								"patterns": [
+									{
+										"group": [
+											":PATH:",
+											"!./actions/**"
+										],
+										"message": "Use the '@/' alias; relative imports are not allowed in src/ (a router may import './actions/*')."
+									},
+									{
+										"group": [
+											"@/modules/*/actions/**"
+										],
+										"message": "Actions are private to their module: only the module's <m>.routes.ts imports them, via './actions/*'."
+									},
+									{
+										"group": [
+											"@/modules/*/*.routes",
+											"@/modules/*/*.routes.ts"
+										],
+										"message": "Routers are mounted only in src/app.ts."
+									},
+									{
+										"group": [
+											"hono/http-exception",
+											"@hono/standard-validator",
+											"hono-openapi",
+											"@scalar/hono-api-reference"
+										],
+										"message": "Use the core wrappers: an AppError subclass from '@/core/errors/app-error' and validate() from '@/core/http/validator', describeApi() from '@/core/http/openapi'."
+									},
+									{
+										"group": [
+											"@/prisma"
+										],
+										"message": "Use c.get('prisma') in handlers; actions receive it as a parameter."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/shared/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"@prisma/client": "Import from '@/generated/prisma/client' (prisma-client generator).",
+									"axios": "Use built-in fetch.",
+									"bcrypt": "Use Bun.password.",
+									"bcryptjs": "Use Bun.password.",
+									"dayjs": "Use date-fns.",
+									"dotenv": "Bun loads .env natively; Prisma CLI uses process.loadEnvFile().",
+									"jsonwebtoken": "Use hono/jwt.",
+									"moment": "Use date-fns.",
+									"node-fetch": "Use built-in fetch.",
+									"uuid": "Use Bun.randomUUIDv7() or crypto.randomUUID()."
+								},
+								"patterns": [
+									{
+										"group": [
+											":PATH:"
+										],
+										"message": "Use the '@/' alias; relative imports are not allowed in src/ (a router may import './actions/*')."
+									},
+									{
+										"group": [
+											"hono/http-exception",
+											"@hono/standard-validator",
+											"hono-openapi",
+											"@scalar/hono-api-reference"
+										],
+										"message": "Use the core wrappers: an AppError subclass from '@/core/errors/app-error' and validate() from '@/core/http/validator', describeApi() from '@/core/http/openapi'."
+									},
+									{
+										"group": [
+											"@/prisma"
+										],
+										"message": "Use c.get('prisma') in handlers; actions receive it as a parameter."
+									},
+									{
+										"group": [
+											"@/app",
+											"@/index",
+											"@/server",
+											"@/modules/**"
+										],
+										"message": "shared/ must not depend on modules or app (docs/architecture.md#layers)."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/core/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"@prisma/client": "Import from '@/generated/prisma/client' (prisma-client generator).",
+									"axios": "Use built-in fetch.",
+									"bcrypt": "Use Bun.password.",
+									"bcryptjs": "Use Bun.password.",
+									"dayjs": "Use date-fns.",
+									"dotenv": "Bun loads .env natively; Prisma CLI uses process.loadEnvFile().",
+									"jsonwebtoken": "Use hono/jwt.",
+									"moment": "Use date-fns.",
+									"node-fetch": "Use built-in fetch.",
+									"uuid": "Use Bun.randomUUIDv7() or crypto.randomUUID()."
+								},
+								"patterns": [
+									{
+										"group": [
+											":PATH:"
+										],
+										"message": "Use the '@/' alias; relative imports are not allowed in src/ (a router may import './actions/*')."
+									},
+									{
+										"group": [
+											"@/prisma"
+										],
+										"message": "Use c.get('prisma') in handlers; actions receive it as a parameter."
+									},
+									{
+										"group": [
+											"@/app",
+											"@/index",
+											"@/server",
+											"@/modules/**",
+											"@/schemas/**",
+											"@/shared/**"
+										],
+										"message": "core/ depends only on env, generated and packages (docs/architecture.md#layers)."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/app.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"@prisma/client": "Import from '@/generated/prisma/client' (prisma-client generator).",
+									"axios": "Use built-in fetch.",
+									"bcrypt": "Use Bun.password.",
+									"bcryptjs": "Use Bun.password.",
+									"dayjs": "Use date-fns.",
+									"dotenv": "Bun loads .env natively; Prisma CLI uses process.loadEnvFile().",
+									"jsonwebtoken": "Use hono/jwt.",
+									"moment": "Use date-fns.",
+									"node-fetch": "Use built-in fetch.",
+									"uuid": "Use Bun.randomUUIDv7() or crypto.randomUUID()."
+								},
+								"patterns": [
+									{
+										"group": [
+											":PATH:"
+										],
+										"message": "Use the '@/' alias; relative imports are not allowed in src/ (a router may import './actions/*')."
+									},
+									{
+										"group": [
+											"@/modules/*/actions/**"
+										],
+										"message": "Actions are private to their module: only the module's <m>.routes.ts imports them, via './actions/*'."
+									},
+									{
+										"group": [
+											"hono/http-exception",
+											"@hono/standard-validator",
+											"hono-openapi",
+											"@scalar/hono-api-reference"
+										],
+										"message": "Use the core wrappers: an AppError subclass from '@/core/errors/app-error' and validate() from '@/core/http/validator', describeApi() from '@/core/http/openapi'."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		// API contract: clients may copy it verbatim, so only Valibot and other contract files resolve there
+		{
+			"includes": [
+				"src/schemas/**"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"@prisma/client": "Import from '@/generated/prisma/client' (prisma-client generator).",
+									"axios": "Use built-in fetch.",
+									"bcrypt": "Use Bun.password.",
+									"bcryptjs": "Use Bun.password.",
+									"dayjs": "Use date-fns.",
+									"dotenv": "Bun loads .env natively; Prisma CLI uses process.loadEnvFile().",
+									"jsonwebtoken": "Use hono/jwt.",
+									"moment": "Use date-fns.",
+									"node-fetch": "Use built-in fetch.",
+									"uuid": "Use Bun.randomUUIDv7() or crypto.randomUUID()."
+								},
+								"patterns": [
+									{
+										"group": [
+											"**",
+											"!valibot",
+											"!@/schemas/**"
+										],
+										"message": "src/schemas/ is the API contract clients copy: import only 'valibot' and other '@/schemas/' files."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		// Module file roles (docs/conventions.md#files)
+		{
+			"includes": [
+				"src/modules/*/*.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"useFilenamingConvention": {
+							"level": "error",
+							"options": {
+								"filenameCases": [
+									"kebab-case"
+								],
+								"match": "(.+?)[.]((?:constants|routes|types)[.]ts)",
+								"requireAscii": true
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/schemas/*/*.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"useFilenamingConvention": {
+							"level": "error",
+							"options": {
+								"filenameCases": [
+									"kebab-case"
+								],
+								"match": "(.+?)[.]((?:constants|schemas|types)[.]ts)",
+								"requireAscii": true
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": [
+				"src/modules/*/actions/*.ts"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"useFilenamingConvention": {
+							"level": "error",
+							"options": {
+								"filenameCases": [
+									"kebab-case"
+								],
+								"match": "(.+?)[.](action[.]ts)",
+								"requireAscii": true
+							}
+						}
+					}
+				}
+			}
+		}
+	],
+	"vcs": {
+		"clientKind": "git",
+		"enabled": true,
+		"useIgnoreFile": true
+	}
+}

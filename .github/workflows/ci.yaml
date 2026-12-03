@@ -1,0 +1,142 @@
+# CI: the gate (`bun run check`) on every pull request and on pushes to the main branches, then a build and smoke test
+# of the Docker image. Weekly: dependency audit and lint. Publishing and deployment are left to each project.
+# Actions are pinned to commit SHAs (supply-chain guard, like minimumReleaseAge for packages); bump them deliberately.
+name: CI
+
+on:
+ pull_request:
+ push:
+  branches:
+   - development
+   - staging
+   - main
+ schedule:
+  # Mondays 03:17 UTC
+  - cron: "17 3 * * 1"
+ workflow_dispatch:
+
+concurrency:
+ group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+ cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+ contents: read
+
+jobs:
+ check:
+  name: validate
+  if: github.event_name != 'schedule'
+  runs-on: ubuntu-latest
+  services:
+   postgres:
+    image: postgres:18.3
+    env:
+     POSTGRES_DB: app_test
+     POSTGRES_PASSWORD: app
+     POSTGRES_USER: app
+    ports:
+     - 5432:5432
+    options: >-
+     --health-cmd "pg_isready -U app -d app_test"
+     --health-interval 2s
+     --health-timeout 5s
+     --health-retries 20
+  env:
+   NODE_ENV: test
+   DATABASE_URL: postgresql://app:app@localhost:5432/app_test?schema=public
+   DB_SSL: "false"
+  steps:
+   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+   - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+     with:
+      bun-version: 1.4.4
+   # Throwaway value: tests only need it to be valid (src/env.ts)
+   - name: Generate test secrets
+     run: echo "API_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+   - run: bun install --frozen-lockfile
+   - run: bun run prisma:generate
+   - run: bun run check
+
+ image:
+  name: Image (build, smoke)
+  needs: check
+  runs-on: ubuntu-latest
+  services:
+   postgres:
+    image: postgres:18.3
+    env:
+     POSTGRES_DB: smoke
+     POSTGRES_PASSWORD: app
+     POSTGRES_USER: app
+    ports:
+     - 5432:5432
+    options: >-
+     --health-cmd "pg_isready -U app -d smoke"
+     --health-interval 2s
+     --health-timeout 5s
+     --health-retries 20
+  steps:
+   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+   - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+   - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+     with:
+      context: .
+      load: true
+      tags: smoke:${{ github.sha }}
+      build-args: |
+       APP_VERSION=${{ github.sha }}
+      labels: |
+       org.opencontainers.image.revision=${{ github.sha }}
+       org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+   - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+     with:
+      bun-version: 1.4.4
+   - run: bun install --frozen-lockfile
+   - name: Migrate the smoke database
+     env:
+      DATABASE_URL: postgresql://app:app@127.0.0.1:5432/smoke
+     run: bunx --bun prisma migrate deploy
+   - name: Run the image
+     run: |
+      key=$(openssl rand -hex 32)
+      echo "SMOKE_API_KEY=$key" >> "$GITHUB_ENV"
+      # NODE_ENV=development: production requires DB_SSL=true, which this throwaway database does not offer
+      docker run -d --name smoke --network host \
+        -e NODE_ENV=development -e PORT=3000 -e LOG_LEVEL=warn \
+        -e DATABASE_URL=postgresql://app:app@127.0.0.1:5432/smoke -e DB_SSL=false \
+        -e API_KEY="$key" \
+        "smoke:${{ github.sha }}"
+   - name: Wait for the image HEALTHCHECK (/app/server --healthcheck)
+     run: |
+      for i in $(seq 1 30); do
+        status=$(docker inspect -f '{{.State.Health.Status}}' smoke)
+        [ "$status" = healthy ] && exit 0
+        sleep 2
+      done
+      docker logs smoke
+      echo "::error::container is $status"
+      exit 1
+   - name: Smoke check
+     env:
+      SMOKE_BASE_URL: http://127.0.0.1:3000
+      SMOKE_EXPECTED_VERSION: ${{ github.sha }}
+     run: bun scripts/smoke.ts
+   - name: Graceful shutdown on SIGTERM
+     run: |
+      docker stop --time 10 smoke
+      code=$(docker inspect -f '{{.State.ExitCode}}' smoke)
+      [ "$code" = 0 ] || { docker logs smoke; echo "::error::exit code $code after SIGTERM"; exit 1; }
+
+ audit:
+  name: Dependency audit and lint (weekly)
+  if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+  runs-on: ubuntu-latest
+  steps:
+   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+   - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+     with:
+      bun-version: 1.4.4
+   - run: bun install --frozen-lockfile
+   # Deprecated direct dependencies and `bun audit` against the accepted advisories (scripts/check-deps.ts)
+   - run: bun scripts/check-deps.ts
+   - run: bun run lint
