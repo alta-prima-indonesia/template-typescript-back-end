@@ -1,5 +1,4 @@
-// Smoke check of a running instance: the image in CI before it is pushed (.github/workflows/ci.yaml), or any instance
-// it can reach by hand. Fast and read-only; exits 1 on the first failed check.
+// Smoke check of a running instance, for example the Docker image run locally or a deployed instance it can reach. Fast and read-only; exits 1 on the first failed check.
 //
 // SMOKE_BASE_URL          required, e.g. http://127.0.0.1:3000
 // SMOKE_API_KEY           required, the x-api-key of that instance
