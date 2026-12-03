@@ -86,7 +86,7 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 | Reusable function (any module) | `src/shared/utils/<function-name>.ts`                                                                                                |
 | Reusable function (one module) | `src/modules/<m>/utils/<function-name>.ts`                                                                                           |
 | Reusable schema (any module)   | `src/schemas/shared/<name>.schemas.ts` (for example `pagination.schemas.ts`)                                                         |
-| Prisma model or migration      | `prisma/schema/<model-kebab>.prisma`, then `bun run prisma:migrate` ([§6](#6-recipes))                                                      |
+| Prisma model or migration      | `prisma/schema/<model-kebab>.prisma`, then `bun run prisma:migrate` ([§6](#6-recipes))                                               |
 | Environment variable           | `src/env.ts` + `.env.example` + `.env.test.example`                                                                                  |
 | Test                           | `tests/integration/<m>-<feature>.test.ts` or `tests/unit/<subject>.test.ts`                                                          |
 
