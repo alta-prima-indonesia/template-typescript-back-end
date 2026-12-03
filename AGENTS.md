@@ -86,7 +86,7 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 | Reusable function (any module) | `src/shared/utils/<function-name>.ts`                                                                                                |
 | Reusable function (one module) | `src/modules/<m>/utils/<function-name>.ts`                                                                                           |
 | Reusable schema (any module)   | `src/schemas/shared/<name>.schemas.ts` (for example `pagination.schemas.ts`)                                                         |
-| Prisma model or migration      | `prisma/<model-kebab>.prisma`, then `bun run prisma:migrate` ([§6](#6-recipes))                                                      |
+| Prisma model or migration      | `prisma/schema/<model-kebab>.prisma`, then `bun run prisma:migrate` ([§6](#6-recipes))                                                      |
 | Environment variable           | `src/env.ts` + `.env.example` + `.env.test.example`                                                                                  |
 | Test                           | `tests/integration/<m>-<feature>.test.ts` or `tests/unit/<subject>.test.ts`                                                          |
 
@@ -102,9 +102,9 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 
 **Add a module**: create `src/schemas/<m>/{<m>.constants,<m>.schemas,<m>.types}.ts` and `src/modules/<m>/{<m>.constants,<m>.routes}.ts` + `actions/`, export `<m>Routes` as one chained `new Hono<AppEnv>().basePath(<M>_BASE_PATH)…`, and mount it in `src/app.ts` with `.route(API_PREFIX, <m>Routes)`.
 
-**Add a Prisma model and migration** (see `prisma/user.prisma`)
+**Add a Prisma model and migration** (see `prisma/schema/user.prisma`)
 
-1. Create `prisma/<model-kebab>.prisma` following the `prisma/schema.prisma` header (UUIDv7 `id`, `Timestamptz(3)`, default constraint names).
+1. Create `prisma/schema/<model-kebab>.prisma` following the `prisma/schema.prisma` header (UUIDv7 `id`, `Timestamptz(3)`, default constraint names).
 2. `bunx prisma format`, then `bun run prisma:migrate --create-only --name <change>` and review the SQL in `prisma/migrations/`. If Prisma reports drift or offers a reset, stop and ask.
 3. `bun run prisma:deploy`, then `bun run prisma:generate`. Commit the schema file and the migration folder together. `resetDb()` and `tests/setup.ts` need no change.
 
