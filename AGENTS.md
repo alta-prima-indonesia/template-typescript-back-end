@@ -16,10 +16,10 @@ Operating guide for AI agents and humans working in this repository. Read it ful
 1. `bun install` (Bun 1.4.4, see `packageManager`; `package.json` uses `^` ranges except the exact Prisma trio, `bun.lock` pins the installed versions, and `bunfig.toml` sets a 3-day minimum release age).
 2. `cp .env.example .env` and fill it (`API_KEY`: `openssl rand -hex 32`). `src/env.ts` exits on start if a key is missing or invalid.
 3. `cp .env.test.example .env.test`. Its `DATABASE_URL` must name a database containing `test`.
-4. `bun run db:up` starts PostgreSQL in Docker (`compose.yaml`) with the database `app`; `bun run test` creates `app_test` itself. Any other PostgreSQL works if `.env` and `.env.test` point to it.
+4. `bun run db:up` starts PostgreSQL in Docker (`compose.yaml`) with the database `app`. Any other PostgreSQL works if `.env` and `.env.test` point to it.
 5. `bun run prisma:generate`. Until it runs, typecheck and every Prisma import fail. It needs `DATABASE_URL` set but does not connect.
-6. `bun run prisma:deploy` applies the migrations to the development database (non-destructive).
-7. `bun run check` must be green. Tests apply migrations to the test database themselves (`tests/setup.ts`).
+6. `bun run prisma:deploy` applies the migrations to the development database, and `bun run prisma:deploy:test` to the test database from `.env.test` (both non-destructive; each creates its database if missing).
+7. `bun run check` must be green. Tests do not migrate: run `bun run prisma:deploy:test` after every new migration.
 8. `bun run dev`, then open `http://localhost:3000/docs`.
 
 ## 3. Commands
@@ -35,6 +35,7 @@ Operating guide for AI agents and humans working in this repository. Read it ful
 | `bun run db:up` / `db:down`     | Start / stop the local PostgreSQL container                                           |
 | `bun run prisma:migrate`        | `prisma migrate dev`: create and apply a migration (`--name <change>`)                |
 | `bun run prisma:deploy`         | `prisma migrate deploy`: apply pending migrations (non-destructive)                   |
+| `bun run prisma:deploy:test`    | Same, against the test database in `.env.test`                                        |
 | `bun run prisma:generate`       | Regenerate `src/generated/prisma` after a schema change                               |
 | `bun run deps:upgrade`          | Upgrade dependencies; holds the Prisma trio at major 7                                |
 | `bun run deps:check`            | After an upgrade: deprecated direct dependencies, `bun audit`, then `check`           |
@@ -106,7 +107,7 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 
 1. Create `prisma/schema/<model-kebab>.prisma` following the `prisma/schema.prisma` header (UUIDv7 `id`, `Timestamptz(3)`, default constraint names).
 2. `bunx prisma format`, then `bun run prisma:migrate --create-only --name <change>` and review the SQL in `prisma/migrations/`. If Prisma reports drift or offers a reset, stop and ask.
-3. `bun run prisma:deploy`, then `bun run prisma:generate`. Commit the schema file and the migration folder together. `resetDb()` and `tests/setup.ts` need no change.
+3. `bun run prisma:deploy`, `bun run prisma:deploy:test`, then `bun run prisma:generate`. Commit the schema file and the migration folder together. `resetDb()` needs no change.
 
 **Add an error class**: a status constant in `src/core/http/status.ts`, its code in `ERROR_CODES`, a `<Name>Error extends AppError` in `app-error.ts`, and a case in `tests/unit/exception-filter.test.ts`.
 
@@ -159,7 +160,7 @@ Flag any change here in the PR description.
 
 ## 11. How to Verify a Change
 
-1. Finish setup ([§2](#2-setup-fresh-clone)): `.env`, `.env.test`, PostgreSQL, `bun run prisma:generate`.
+1. Finish setup ([§2](#2-setup-fresh-clone)): `.env`, `.env.test`, PostgreSQL, `bun run prisma:generate`, `bun run prisma:deploy:test`.
 2. Run every command in the [§3](#3-commands) agent table. All must pass. `bun run check` covers lint, typecheck and test.
 3. A change in `src/schemas/` keeps `tests/unit/app-type.test.ts` green.
 4. CI (`.github/workflows/ci.yaml`) runs lint, typecheck, test and build as separate checks on every pull request; the `main` ruleset blocks the merge until lint, typecheck and build pass.

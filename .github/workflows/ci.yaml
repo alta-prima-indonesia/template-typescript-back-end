@@ -92,4 +92,6 @@ jobs:
      run: echo "API_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
    - run: bun install --frozen-lockfile
    - run: bun run prisma:generate
+   # tests/setup.ts does not migrate: the test database gets the schema here
+   - run: bun run prisma:deploy
    - run: bun run test

@@ -29,7 +29,7 @@ bun run db:up
 ```
 
 ```bash
-bun run prisma:generate && bun run prisma:deploy
+bun run prisma:generate && bun run prisma:deploy && bun run prisma:deploy:test
 ```
 
 ```bash

@@ -1,5 +1,5 @@
-# Local development. `bun run db:up` starts PostgreSQL only (the app runs on the host with `bun run dev`); `bun run test`
-# creates app_test on it through prisma migrate deploy.
+# Local development. `bun run db:up` starts PostgreSQL only (the app runs on the host with `bun run dev`);
+# `bun run prisma:deploy:test` creates and migrates app_test on it.
 # `docker compose --profile app up --build` also builds and runs the production image against it.
 name: template-typescript-back-end
 

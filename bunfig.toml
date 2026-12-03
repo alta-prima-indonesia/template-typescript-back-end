@@ -31,7 +31,7 @@ bun = true
 noOrphans = true
 
 [test]
-# Validates env, guards against non-test DBs, applies migrations; see tests/setup.ts
+# Validates env and guards against non-test DBs; see tests/setup.ts
 preload = ["./tests/setup.ts"]
 # Exclude generated Prisma client, test files and test/tooling helpers from coverage
 coverageSkipTestFiles = true
