@@ -16,7 +16,7 @@ Operating guide for AI agents and humans working in this repository. Read it ful
 1. `bun install` (Bun 1.4.4, see `packageManager`; `package.json` uses `^` ranges except the exact Prisma trio, `bun.lock` pins the installed versions, and `bunfig.toml` sets a 3-day minimum release age).
 2. `cp .env.example .env` and fill it (`API_KEY`: `openssl rand -hex 32`). `src/env.ts` exits on start if a key is missing or invalid.
 3. `cp .env.test.example .env.test`. Its `DATABASE_URL` must name a database containing `test`.
-4. `bun run db:up` starts PostgreSQL in Docker (`compose.yaml`) with the databases `app` and `app_test`. Any other PostgreSQL works if `.env` and `.env.test` point to it.
+4. `bun run db:up` starts PostgreSQL in Docker (`compose.yaml`) with the database `app`; `bun run test` creates `app_test` itself. Any other PostgreSQL works if `.env` and `.env.test` point to it.
 5. `bun run prisma:generate`. Until it runs, typecheck and every Prisma import fail. It needs `DATABASE_URL` set but does not connect.
 6. `bun run prisma:deploy` applies the migrations to the development database (non-destructive).
 7. `bun run check` must be green. Tests apply migrations to the test database themselves (`tests/setup.ts`).
@@ -40,7 +40,7 @@ Operating guide for AI agents and humans working in this repository. Read it ful
 | `bun run deps:check`            | After an upgrade: deprecated direct dependencies, `bun audit`, then `check`           |
 | `bun scripts/smoke.ts`          | Smoke check of a running instance (`SMOKE_BASE_URL`, `SMOKE_API_KEY`; see the header) |
 
-Agent pipeline: the canonical verification commands live in [`.agent/profile.yml`](.agent/profile.yml) → `commands`:
+Verification commands, in order:
 
 | Step      | Command                         |
 | :-------- | :------------------------------ |
@@ -52,7 +52,7 @@ Agent pipeline: the canonical verification commands live in [`.agent/profile.yml
 
 ## 4. Golden Rules
 
-1. **Layers.** `src/core/` is cross-cutting infrastructure, `src/shared/` is module-agnostic reusable code, `src/modules/<m>/` holds features, and `src/schemas/` is the API contract. Imports point inward only: modules → shared → core. `src/schemas/` imports only `valibot` and other `@/schemas/` files, and `core/` never imports it ([architecture §3](docs/architecture.md#3-layers)).
+1. **Layers.** `src/core/` is cross-cutting infrastructure, `src/shared/` is module-agnostic reusable code, `src/modules/<m>/` holds features, and `src/schemas/` is the API contract. Imports point inward only: modules → shared → core. `src/schemas/` imports only `valibot` and other `@/schemas/` files, and `core/` never imports it.
 2. **Imports.** Use the `@/` alias everywhere in `src/`. The only relative import allowed is a router importing `./actions/<x>.action`.
 3. **Module files.** A module has `<m>.routes.ts`, `<m>.constants.ts` (server-only: OpenAPI tag, limits), `actions/<verb>[-<noun>].action.ts` and, when needed, `utils/<function-name>.ts` or a server-only `<m>.types.ts`. Its contract lives in `src/schemas/<m>/`: `<m>.schemas.ts`, `<m>.types.ts` and `<m>.constants.ts` (base path, route paths).
 4. **Small reusable functions** get a file of their own: one exported function per file, file name = kebab-case of the function name (`toMb` → `to-mb.ts`). Use `src/shared/utils/` when module-agnostic, `src/modules/<m>/utils/` when only that module uses it.
@@ -64,7 +64,7 @@ Agent pipeline: the canonical verification commands live in [`.agent/profile.yml
 10. **Config.** Read config from `env` (`@/env`), never `process.env`. A new variable goes in `src/env.ts`, `.env.example` and `.env.test.example`.
 11. **Route contract.** Keep routers chained and paths `as const`, and don't annotate handler return types: `AppType` must infer each route's response type, which `tests/unit/app-type.test.ts` checks against `src/schemas` (must stay green).
 12. **Comments.** Concise technical English that says _why_ or states a constraint. Mark open work as `TODO(<scope>):` only.
-13. **Done** means `bun run check` passes and the docs still match the code (update `docs/` in the same change).
+13. **Done** means `bun run check` passes and `AGENTS.md` / `README.md` still match the code (update them in the same change).
 
 Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint` to see violations.
 
@@ -72,7 +72,7 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 
 | You need                       | Put it in                                                                                                                            |
 | :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| A new endpoint                 | `src/modules/<m>/<m>.routes.ts` + `actions/<x>.action.ts` ([recipe](docs/recipes.md#1-add-an-endpoint))                              |
+| A new endpoint                 | `src/modules/<m>/<m>.routes.ts` + `actions/<x>.action.ts` ([§6](#6-recipes))                                                         |
 | Request / response schema      | `src/schemas/<m>/<m>.schemas.ts` (Request / Response sections)                                                                       |
 | Inferred types                 | `src/schemas/<m>/<m>.types.ts`                                                                                                       |
 | Base path and route paths      | `src/schemas/<m>/<m>.constants.ts` (`API_PREFIX` in `src/schemas/shared/api.constants.ts`)                                           |
@@ -86,13 +86,33 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 | Reusable function (any module) | `src/shared/utils/<function-name>.ts`                                                                                                |
 | Reusable function (one module) | `src/modules/<m>/utils/<function-name>.ts`                                                                                           |
 | Reusable schema (any module)   | `src/schemas/shared/<name>.schemas.ts` (for example `pagination.schemas.ts`)                                                         |
-| Prisma model or migration      | `prisma/<model-kebab>.prisma`, then `bun run prisma:migrate` ([recipe](docs/recipes.md#3-add-a-prisma-model-and-migration))          |
+| Prisma model or migration      | `prisma/<model-kebab>.prisma`, then `bun run prisma:migrate` ([§6](#6-recipes))                                                      |
 | Environment variable           | `src/env.ts` + `.env.example` + `.env.test.example`                                                                                  |
 | Test                           | `tests/integration/<m>-<feature>.test.ts` or `tests/unit/<subject>.test.ts`                                                          |
 
 ## 6. Recipes
 
-See [`docs/recipes.md`](docs/recipes.md): add an endpoint, add a module, add a Prisma model + migration, add an error class, add an env var, add a test, share logic, start a project from this template.
+**Add an endpoint** (example: `GET /v1/catalog/product/:id`)
+
+1. Path: add `DETAIL: '/:id'` to `PRODUCT_ROUTES` in `src/schemas/product/product.constants.ts`.
+2. Schemas: `GetProductParamsSchema` (Request) and `GetProductResponseSchema` (Response) in `product.schemas.ts`; their `…Type` in `product.types.ts`.
+3. Action: `src/modules/product/actions/get-product.action.ts`, typed `(prisma: PrismaTx, params) => Promise<GetProductResponseType>`, explicit `select`, `throw new NotFoundError(...)` when missing.
+4. Route: chain `.get(PRODUCT_ROUTES.DETAIL, describeApi({ access: 'apiKey', data, errors, summary, tag }), validate('param', …), async (c) => ok(c, await getProduct(c.get('prisma'), c.req.valid('param')), 'Product retrieved successfully'))` onto `productRoutes`.
+5. Tests: an integration test (success with `checkContract`, 403 without key, 400, 404), an `expectTypeOf` line in `tests/unit/app-type.test.ts`, and the path in the `/openapi.json` test of `tests/integration/system.test.ts`.
+
+**Add a module**: create `src/schemas/<m>/{<m>.constants,<m>.schemas,<m>.types}.ts` and `src/modules/<m>/{<m>.constants,<m>.routes}.ts` + `actions/`, export `<m>Routes` as one chained `new Hono<AppEnv>().basePath(<M>_BASE_PATH)…`, and mount it in `src/app.ts` with `.route(API_PREFIX, <m>Routes)`.
+
+**Add a Prisma model and migration** (see `prisma/user.prisma`)
+
+1. Create `prisma/<model-kebab>.prisma` following the `prisma/schema.prisma` header (UUIDv7 `id`, `Timestamptz(3)`, default constraint names).
+2. `bunx prisma format`, then `bun run prisma:migrate --create-only --name <change>` and review the SQL in `prisma/migrations/`. If Prisma reports drift or offers a reset, stop and ask.
+3. `bun run prisma:deploy`, then `bun run prisma:generate`. Commit the schema file and the migration folder together. `resetDb()` and `tests/setup.ts` need no change.
+
+**Add an error class**: a status constant in `src/core/http/status.ts`, its code in `ERROR_CODES`, a `<Name>Error extends AppError` in `app-error.ts`, and a case in `tests/unit/exception-filter.test.ts`.
+
+**Add an environment variable**: `EnvSchema` in `src/env.ts`, `.env.example`, `.env.test.example` (and the CI `env` if required); read it as `env.<KEY>`.
+
+**Start a project from this template**: rename `name` in `package.json` and `compose.yaml`, `API_TITLE` in `src/core/http/openapi.ts` and the `README.md` heading; replace the example `User` model; add publish and deploy steps to `.github/workflows/ci.yaml`.
 
 ## 7. Stop and Ask the User First
 
@@ -100,7 +120,7 @@ See [`docs/recipes.md`](docs/recipes.md): add an endpoint, add a module, add a P
 - Adding or upgrading a dependency.
 - Changing a route path, request or response shape, or the response envelope (breaks clients).
 - Removing a `TODO(...)` marker.
-- A change to a rule in this file or in `docs/`.
+- A change to a rule in this file.
 
 ## 8. Never
 
@@ -123,15 +143,7 @@ Co-Authored-By: <agent> (when an agent wrote it)
 
 `TYPE` is one of `FEAT`, `FIX`, `REFACTOR`, `PERF`, `TEST`, `DOCS`, `BUILD`, `CHORE`. Keep one coherent change per commit.
 
-## 10. Docs Map
-
-| Document                                       | Covers                                                                  |
-| :--------------------------------------------- | :---------------------------------------------------------------------- |
-| [`docs/architecture.md`](docs/architecture.md) | Concept, request lifecycle, layers, error / data / config / build model |
-| [`docs/conventions.md`](docs/conventions.md)   | Naming, files, imports, code patterns per file role, tests              |
-| [`docs/recipes.md`](docs/recipes.md)           | Step-by-step checklists for common changes                              |
-
-## 11. Sensitive Areas
+## 10. Sensitive Areas
 
 Flag any change here in the PR description.
 
@@ -145,7 +157,7 @@ Flag any change here in the PR description.
 | `tests/setup.ts`                                  | Guards against a non-test database before tables are truncated     |
 | `Dockerfile`, `.github/workflows/`                | Image build and CI                                                 |
 
-## 12. How to Verify a Change
+## 11. How to Verify a Change
 
 1. Finish setup ([§2](#2-setup-fresh-clone)): `.env`, `.env.test`, PostgreSQL, `bun run prisma:generate`.
 2. Run every command in the [§3](#3-commands) agent table. All must pass. `bun run check` covers lint, typecheck and test.

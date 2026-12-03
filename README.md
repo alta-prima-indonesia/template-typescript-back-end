@@ -44,7 +44,4 @@ Open `http://localhost:3000/docs`.
 
 ## Docs
 
-- [`AGENTS.md`](AGENTS.md): setup, commands, golden rules, where things go
-- [`docs/architecture.md`](docs/architecture.md): request lifecycle, layers, errors, data, build
-- [`docs/conventions.md`](docs/conventions.md): naming, files by role, tests
-- [`docs/recipes.md`](docs/recipes.md): add an endpoint, module, model, error, env var, test; start a project from this template
+[`AGENTS.md`](AGENTS.md): setup, commands, golden rules, where things go, recipes.

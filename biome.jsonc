@@ -645,7 +645,7 @@
 				}
 			}
 		},
-		// Import boundaries (docs/conventions.md#imports). `group` matches the specifier as written; the last matching override's
+		// Import boundaries (AGENTS.md §4). `group` matches the specifier as written; the last matching override's
 		// `patterns` replace earlier ones, so each block restates the full list,
 		// and `paths` too: an override's options replace the base options
 		{
@@ -886,7 +886,7 @@
 											"@/server",
 											"@/modules/**"
 										],
-										"message": "shared/ must not depend on modules or app (docs/architecture.md#layers)."
+										"message": "shared/ must not depend on modules or app."
 									}
 								]
 							}
@@ -939,7 +939,7 @@
 											"@/schemas/**",
 											"@/shared/**"
 										],
-										"message": "core/ depends only on env, generated and packages (docs/architecture.md#layers)."
+										"message": "core/ depends only on env, generated and packages."
 									}
 								]
 							}
@@ -1038,7 +1038,7 @@
 				}
 			}
 		},
-		// Module file roles (docs/conventions.md#files)
+		// Module file roles (AGENTS.md §4)
 		{
 			"includes": [
 				"src/modules/*/*.ts"
