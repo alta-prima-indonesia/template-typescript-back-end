@@ -1,0 +1,20 @@
+// Example model: shows the conventions from the schema.prisma header. Replace or delete it in a real project
+// (with its migration in prisma/migrations, before that migration is applied anywhere).
+model User {
+  // Identity
+  id String @id @default(uuid(7)) @db.Uuid
+
+  // Data
+  email    String  @db.VarChar(255)
+  name     String  @db.VarChar(100)
+  // Hash only (e.g. Bun.password.hash), never the plain password; never selected into a response
+  password String  @db.VarChar(255)
+  isActive Boolean @default(true)
+
+  // Timestamps
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  // Behaviors
+  @@unique([email])
+}
