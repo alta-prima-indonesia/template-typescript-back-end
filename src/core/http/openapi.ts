@@ -36,14 +36,21 @@ const API_TITLE = 'Template TypeScript API'
 
 const API_KEY_SCHEME = 'apiKey'
 
-// `public`: health probes (no x-api-key); `apiKey`: the shared key. Add a level here (e.g. `bearer` with its security
-// scheme below) when a route also needs a user token
-type Access = 'apiKey' | 'public'
+const BEARER_SCHEME = 'bearerAuth'
+
+// `public`: health probes (no x-api-key); `apiKey`: the shared key; `bearer`: the key plus a jwtGuard access token
+type Access = 'apiKey' | 'bearer' | 'public'
 
 const SECURITY: Record<Access, Record<string, string[]>[]> = {
 	apiKey: [
 		{
 			[API_KEY_SCHEME]: [],
+		},
+	],
+	bearer: [
+		{
+			[API_KEY_SCHEME]: [],
+			[BEARER_SCHEME]: [],
 		},
 	],
 	public: [],
@@ -52,7 +59,7 @@ const SECURITY: Record<Access, Record<string, string[]>[]> = {
 const ERROR_DESCRIPTIONS = {
 	[BAD_REQUEST_STATUS]: 'Validation failed (`VALIDATION_ERROR`)',
 	[CONFLICT_STATUS]: 'Unique field already taken (`DUPLICATE_VALUE`)',
-	[FORBIDDEN_STATUS]: 'Missing or invalid x-api-key, or not allowed (`FORBIDDEN`)',
+	[FORBIDDEN_STATUS]: 'Missing or invalid x-api-key, suspended account, password change required, or not allowed (`FORBIDDEN`)',
 	[NOT_FOUND_STATUS]: 'Resource not found (`NOT_FOUND`)',
 	[PAYLOAD_TOO_LARGE_STATUS]: 'Request body or file too large (`PAYLOAD_TOO_LARGE`)',
 	[SERVICE_UNAVAILABLE_STATUS]: 'Database or another dependency unavailable (`SERVICE_UNAVAILABLE`)',
@@ -66,6 +73,10 @@ type ErrorStatus = keyof typeof ERROR_DESCRIPTIONS
 // Implied by the access level, so routes list only their own errors
 const ACCESS_ERRORS: Record<Access, ErrorStatus[]> = {
 	apiKey: [
+		FORBIDDEN_STATUS,
+	],
+	bearer: [
+		UNAUTHORIZED_STATUS,
 		FORBIDDEN_STATUS,
 	],
 	public: [],
@@ -212,10 +223,15 @@ const SPEC_OPTIONS: Partial<GenerateSpecOptions> = {
 					name: 'x-api-key',
 					type: 'apiKey',
 				},
+				[BEARER_SCHEME]: {
+					bearerFormat: 'JWT',
+					scheme: 'bearer',
+					type: 'http',
+				},
 			},
 		},
 		info: {
-			description: 'Back-end API. Every route except the health probes requires the x-api-key header.',
+			description: 'Back-end API. Every route except the health probes requires the x-api-key header; user routes also take a Bearer access token from POST /v1/auth/login.',
 			title: API_TITLE,
 			version: '1.0.0',
 		},

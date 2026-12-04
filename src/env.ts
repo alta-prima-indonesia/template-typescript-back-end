@@ -38,6 +38,13 @@ export const EnvSchema = vPipe(
 		API_KEY: vPipe(vString(), vMinLength(32)),
 		// Build identity (commit SHA) baked into the image by the Dockerfile ARG; shown by GET /system/info
 		APP_VERSION: vOptional(vPipe(vString(), vMinLength(1)), 'dev'),
+		// HS256 needs at least a 256-bit key (RFC 7518 §3.2); also rejects the (shorter) .env.example placeholder
+		AUTH_ACCESS_TOKEN_SECRET: vPipe(vString(), vMinLength(32)),
+		// Access-token lifetime in seconds (default 15 minutes). jwtGuard reads the session on every request, so a revoked
+		// session is refused at once whatever this is
+		AUTH_ACCESS_TOKEN_TTL_SEC: vOptional(PositiveIntSchema, '900'),
+		// Refresh-token lifetime in seconds (default 7 days); sliding: counted from the last refresh
+		AUTH_REFRESH_TOKEN_TTL_SEC: vOptional(PositiveIntSchema, '604800'),
 		// Parsed again by src/prisma.ts (schema) and the TLS parameter check below
 		DATABASE_URL: vPipe(vString(), vUrl('DATABASE_URL must be a connection URL')),
 		// Connections per process; with N replicas, N x DB_POOL_MAX must stay below the server's max_connections

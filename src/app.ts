@@ -8,10 +8,12 @@ import { exceptionFilter } from '@/core/errors/exception.filter'
 import { apiKeyGuard } from '@/core/guards/api-key.guard'
 import { API_DOCS_ENABLED, API_DOCS_PATH, OPENAPI_PATH, apiDocsHandler, openApiHandler } from '@/core/http/openapi'
 import { requestLogger } from '@/core/logger/request-logger'
+import { authRoutes } from '@/modules/auth/auth.routes'
 import { healthRoutes } from '@/modules/health/health.routes'
 import { systemRoutes } from '@/modules/system/system.routes'
 import { prisma } from '@/prisma'
 import { HEALTH_BASE_PATH, HEALTH_ROUTES } from '@/schemas/health/health.constants'
+import { API_PREFIX } from '@/schemas/shared/api.constants'
 
 import type { AppEnv } from '@/core/types/app.types'
 
@@ -73,6 +75,7 @@ export const app = new Hono<AppEnv>({
 	// Feature modules go under API_PREFIX (`@/schemas/shared/api.constants`): .route(API_PREFIX, <m>Routes)
 	.route('/', healthRoutes)
 	.route('/', systemRoutes)
+	.route(API_PREFIX, authRoutes)
 
 // Not chained: the document is not part of the route contract (AppType). Behind apiKeyGuard like every non-health route
 app.get(OPENAPI_PATH, openApiHandler(app))
