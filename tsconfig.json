@@ -1,0 +1,66 @@
+{
+	// Type-check only (tsgo / TS 7); Bun transpiles + bundles. Keys sorted by Biome (useSortedKeys).
+	// Ref: https://bun.com/docs/typescript
+	"compilerOptions": {
+		// Generated Prisma client imports `./x.ts`
+		"allowImportingTsExtensions": true,
+		// TS-only codebase; importing a .js file fails typecheck (TS7016)
+		"allowJs": false,
+		// Type-strippable syntax only (no enum / runtime namespace / param properties)
+		"erasableSyntaxOnly": true,
+		// `{ a?: T }` rejects an explicit `a: undefined`; omit the key instead
+		"exactOptionalPropertyTypes": true,
+		// Bun transpiles per file
+		"isolatedModules": true,
+		// Bun runtime; Web APIs (fetch/Request/Response) come from @types/bun, not DOM
+		"lib": [
+			"ESNext"
+		],
+		// Bun resolver semantics (ESM, extensionless, `exports`)
+		"module": "Preserve",
+		"moduleDetection": "force",
+		"moduleResolution": "bundler",
+		// `bun build` owns output
+		"noEmit": true,
+		"noFallthroughCasesInSwitch": true,
+		"noImplicitOverride": true,
+		"noImplicitReturns": true,
+		"noPropertyAccessFromIndexSignature": true,
+		"noUncheckedIndexedAccess": true,
+		// Explicit: TS 6+ default, editors on TS 5 still see it
+		"noUncheckedSideEffectImports": true,
+		// Resolved by Bun at runtime/build; no `baseUrl` (removed in TS 7)
+		"paths": {
+			"@/*": [
+				"./src/*"
+			]
+		},
+		// `import pkg from '../package.json'` (scripts/upgrade-deps.ts)
+		"resolveJsonModule": true,
+		// Skip node_modules .d.ts (heavy Prisma/Hono typings). Not related to Prisma's unchecked nested args:
+		// TS 6+ no longer reports unknown fields inside generic `data`/`where` (TS 5.9 did), with or without this flag.
+		// Guard every Prisma write with `satisfies Prisma.<Model>(Unchecked)CreateInput / UpdateInput`.
+		"skipLibCheck": true,
+		// noUnusedLocals/Parameters omitted; Biome reports them
+		"strict": true,
+		"target": "ESNext",
+		// TS 6+ defaults `types` to []; list globals explicitly
+		"types": [
+			"bun"
+		],
+		// Require `import type`; no import elision surprises
+		"verbatimModuleSyntax": true
+	},
+	"exclude": [
+		"node_modules",
+		"dist",
+		"coverage",
+		"**/archives/**"
+	],
+	"include": [
+		"scripts",
+		"src",
+		"tests",
+		"*.ts"
+	]
+}

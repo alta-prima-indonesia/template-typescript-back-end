@@ -1,0 +1,51 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Dependency directories
+node_modules/
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Environment variables files
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Certificate
+*.pem
+
+# VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# output command files
+/*.txt
+/*.md
+!README.md
+!AGENTS.md
+!CLAUDE.md
+
+# Prisma client output (bun run prisma:generate)
+src/generated
+
+# project
+dist
+
+# Test coverage (bun run test:coverage, bunfig.toml [test].coverageDir)
+coverage

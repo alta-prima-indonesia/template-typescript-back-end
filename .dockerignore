@@ -1,0 +1,43 @@
+# Dependencies (installed again inside the image). Patterns match from the context root only, hence **/
+**/node_modules
+
+# Version control
+.git
+.gitignore
+
+# Environment (injected at runtime)
+.env
+.env.*
+
+# Generated (regenerated inside the image)
+src/generated
+dist
+build
+
+# IDE & OS
+.vscode
+.idea
+.DS_Store
+*.swp
+*.swo
+
+# Agents & AI (.claude/worktrees holds full checkouts with their own node_modules)
+.agents
+.claude
+
+# Logs & Coverage
+*.log
+logs
+coverage
+
+# Not part of any image (build copies only package files, prisma/ and src/)
+docs
+tests
+scripts
+*.md
+
+# Docker
+Dockerfile
+compose*.yaml
+docker-compose*.yml
+.dockerignore

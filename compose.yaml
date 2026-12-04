@@ -1,0 +1,43 @@
+# Local development. `bun run db:up` starts PostgreSQL only (the app runs on the host with `bun run dev`);
+# `bun run prisma:deploy:test` creates and migrates app_test on it.
+# `docker compose --profile app up --build` also builds and runs the production image against it.
+name: template-typescript-back-end
+
+services:
+ db:
+  image: postgres:18.3
+  environment:
+   POSTGRES_DB: app
+   POSTGRES_PASSWORD: app
+   POSTGRES_USER: app
+  ports:
+   - "5432:5432"
+  volumes:
+   - db-data:/var/lib/postgresql
+  healthcheck:
+   test: [ "CMD-SHELL", "pg_isready -U app -d app" ]
+   interval: 2s
+   timeout: 5s
+   retries: 20
+
+ app:
+  profiles:
+   - app
+  build: .
+  depends_on:
+   db:
+    condition: service_healthy
+  environment:
+   # development: production requires DB_SSL=true, which this local database does not offer
+   NODE_ENV: development
+   PORT: "3000"
+   LOG_LEVEL: info
+   DATABASE_URL: postgresql://app:app@db:5432/app?schema=public
+   DB_SSL: "false"
+   # Local only; set your own value in .env for `bun run dev`
+   API_KEY: local-compose-api-key-change-me-0000000000
+  ports:
+   - "3000:3000"
+
+volumes:
+ db-data:
