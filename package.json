@@ -3,7 +3,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "bun build ./src/index.ts --compile --format=esm --bytecode --minify --sourcemap --no-compile-autoload-bunfig --outfile ./dist/server",
+		"build": "bun build ./src/index.ts --compile --format=esm --bytecode --minify --sourcemap --no-compile-autoload-bunfig --external zod-to-json-schema --outfile ./dist/server",
 		"check": "bun run typecheck && bun run lint && bun run prisma:init:check && bun run test",
 		"db:down": "docker compose down",
 		"db:up": "docker compose up -d --wait db",
