@@ -2,6 +2,8 @@
 
 GitHub Actions builds, tests and releases. Coolify only pulls images from GHCR and never builds.
 
+The template has no servers, so the Coolify deploy steps are commented out in `ci.yaml` (`deploy-staging`) and `release.yaml` (`deploy`). Until they are enabled, a merge only pushes and tags images. To enable them, see [§5](#5-setup).
+
 ## 1. Branch Flow
 
 Every step goes through a pull request.
@@ -26,7 +28,7 @@ Runs on a pull request into `staging` or `main`, a push to `staging`, a weekly s
 | `build`          | PR, push                               | `bun run build`                                                                                                                                                                                  |
 | `image`          | PR into `staging`, push to `staging`   | Builds the arm64 image, runs it against a migrated database, waits for `HEALTHCHECK`, runs `scripts/smoke.ts`, checks exit code 0 on `SIGTERM`. On a push: pushes `:sha-<commit>` and `:staging` |
 | `validate`       | PR, push                               | The required check. Fails unless every job above passed and the PR follows the branch flow                                                                                                       |
-| `deploy-staging` | Push to `staging`                      | Deploys `:staging` with `scripts/deploy.ts`, then tags the image `:tree-<tree>`                                                                                                                  |
+| `deploy-staging` | Push to `staging`                      | Deploys `:staging` with `scripts/deploy.ts` (commented out), then tags the image `:tree-<tree>`                                                                                                  |
 | `prune-images`   | Push to `staging`                      | Deletes old image versions from GHCR                                                                                                                                                             |
 | `audit`          | Schedule (Mondays 03:17 UTC), dispatch | `scripts/check-deps.ts`: deprecated direct dependencies and `bun audit`                                                                                                                          |
 
@@ -41,10 +43,10 @@ Runs on a pull request into `staging` or `main`, a push to `staging`, a weekly s
 
 Runs on a push to `main`, which is the merged `staging` → `main` PR. Nothing is rebuilt: production runs the exact image that staging ran.
 
-| Job       | Does                                                                                                                                               |
-| :-------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `promote` | Finds `:tree-<tree>` from the pushed commit's tree hash and tags it `:release-<UTC yyyymmdd-hhmmss>-<sha7>`. Fails when no such image exists       |
-| `deploy`  | Points `:production` at the same image, then deploys it with `scripts/deploy.ts`. Without production settings, it stops after moving `:production` |
+| Job       | Does                                                                                                                                         |
+| :-------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| `promote` | Finds `:tree-<tree>` from the pushed commit's tree hash and tags it `:release-<UTC yyyymmdd-hhmmss>-<sha7>`. Fails when no such image exists |
+| `deploy`  | Points `:production` at the same image, then deploys it with `scripts/deploy.ts` (commented out)                                             |
 
 Content reaches production only through staging. A merge commit gets a new SHA but keeps the tree of `staging`, so the tree hash finds the staging image. Content that never ran on staging has no `:tree-` image, and the release fails before `:production` moves.
 
@@ -79,7 +81,7 @@ All tags live in `ghcr.io/<owner>/<repo>`.
 | Coolify            | Leave the dashboard health check off, so the image's `HEALTHCHECK` applies. An HTTP check needs `curl`, which the image does not have                                                          |
 | Coolify            | Settings → Advanced: enable **API Access**. Without it, the API answers `403 API is disabled.`                                                                                                 |
 
-An environment's settings go together: all three set, or none. With none set, the deploy is skipped with a warning, and the image is still pushed and tagged. With only some set, the job fails.
+To enable a deploy, set that environment's variables and secret, then uncomment the deploy block in `deploy-staging` (`ci.yaml`) or `deploy` (`release.yaml`). Enable staging before production: until staging deploys, `:tree-` only means the image passed the CI smoke test, not that it ran on a server.
 
 Secrets and variables are repository-level with a `STAGING_` or `PRODUCTION_` prefix, because GitHub Free has no environment protection for private repositories.
 

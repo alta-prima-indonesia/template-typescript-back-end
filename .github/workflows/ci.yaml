@@ -1,6 +1,7 @@
 # CI and staging release. Documented in .github/workflows/README.md.
 # - PR into staging: gate (lint, typecheck, test, build) + arm64 image smoke test. PR into main: gate only.
 # - Push to staging (a merged PR): the same, then push the image to GHCR, deploy it to staging and tag it :tree-<tree>.
+# - The deploy steps (Coolify) are commented out until the project has servers.
 # - Nothing runs for development. A push to main runs release.yaml only.
 # - `validate` is the required status check of the staging and main rulesets. Renaming it blocks every merge.
 # Actions are pinned to commit SHAs; bump them deliberately.
@@ -255,7 +256,7 @@ jobs:
       }
 
  deploy-staging:
-  name: deploy staging
+  name: release staging
   if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
   needs: image
   runs-on: ubuntu-latest
@@ -263,35 +264,18 @@ jobs:
    contents: read
    packages: write
   steps:
-   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-   # None set: no staging server yet, so skip the deploy. Some set: misconfiguration
-   - name: Check the staging settings
-     id: settings
-     env:
-      COOLIFY_APP_UUID: ${{ vars.STAGING_COOLIFY_APP_UUID }}
-      COOLIFY_TOKEN: ${{ secrets.STAGING_COOLIFY_TOKEN }}
-      COOLIFY_URL: ${{ vars.STAGING_COOLIFY_URL }}
-     run: |
-      if [ -z "$COOLIFY_URL" ] && [ -z "$COOLIFY_APP_UUID" ] && [ -z "$COOLIFY_TOKEN" ]; then
-       echo "::warning::No staging deploy: set the STAGING_COOLIFY_URL and STAGING_COOLIFY_APP_UUID variables and the STAGING_COOLIFY_TOKEN secret"
-       echo "deploy=false" >> "$GITHUB_OUTPUT"
-      elif [ -z "$COOLIFY_URL" ] || [ -z "$COOLIFY_APP_UUID" ] || [ -z "$COOLIFY_TOKEN" ]; then
-       echo "::error::STAGING_COOLIFY_URL, STAGING_COOLIFY_APP_UUID and STAGING_COOLIFY_TOKEN go together"
-       exit 1
-      else
-       echo "deploy=true" >> "$GITHUB_OUTPUT"
-      fi
-   - if: steps.settings.outputs.deploy == 'true'
-     uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-     with:
-      bun-version: ${{ env.BUN_VERSION }}
-   - name: Deploy and wait until healthy
-     if: steps.settings.outputs.deploy == 'true'
-     env:
-      COOLIFY_APP_UUID: ${{ vars.STAGING_COOLIFY_APP_UUID }}
-      COOLIFY_TOKEN: ${{ secrets.STAGING_COOLIFY_TOKEN }}
-      COOLIFY_URL: ${{ vars.STAGING_COOLIFY_URL }}
-     run: bun scripts/deploy.ts
+   # Deploy to the server. Commented out: this template has no server. To enable, uncomment, set the STAGING_COOLIFY_URL
+   # and STAGING_COOLIFY_APP_UUID variables and the STAGING_COOLIFY_TOKEN secret (.github/workflows/README.md §5)
+   # - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+   # - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+   #   with:
+   #    bun-version: ${{ env.BUN_VERSION }}
+   # - name: Deploy and wait until healthy
+   #   env:
+   #    COOLIFY_APP_UUID: ${{ vars.STAGING_COOLIFY_APP_UUID }}
+   #    COOLIFY_TOKEN: ${{ secrets.STAGING_COOLIFY_TOKEN }}
+   #    COOLIFY_URL: ${{ vars.STAGING_COOLIFY_URL }}
+   #   run: bun scripts/deploy.ts
    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
    - name: Resolve the image name
      run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
