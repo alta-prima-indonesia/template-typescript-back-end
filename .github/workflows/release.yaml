@@ -2,8 +2,8 @@
 # A push to main (the merged staging -> main PR) promotes the image staging ran; nothing is rebuilt. The pushed commit's
 # tree hash finds :tree-<tree>, which ci.yaml adds only after staging ran the image. The merge commit has a new SHA but
 # the same tree as staging, so content that never ran on staging has no image and fails before :production moves.
-# Run production migrations before merging into main. The deploy step (Coolify) is commented out until the project has
-# servers.
+# A schema change rewrites prisma/migrations/0_init, so reset the production database before merging into main (data is
+# lost). The deploy step (Coolify) is commented out until the project has servers.
 # Actions are pinned to commit SHAs; bump them deliberately.
 name: Release
 

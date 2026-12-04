@@ -22,7 +22,7 @@ Runs on a pull request into `staging` or `main`, a push to `staging`, a weekly s
 
 | Job              | Runs on                                | Does                                                                                                                                                                                       |
 | :--------------- | :------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lint`           | PR, push                               | `bun run lint`                                                                                                                                                                             |
+| `lint`           | PR, push                               | `bun run lint`, then `bun run prisma:init:check` (`0_init` matches the schema)                                                                                                             |
 | `typecheck`      | PR, push                               | `bun run typecheck`                                                                                                                                                                        |
 | `test`           | PR, push                               | `bun run test` against PostgreSQL 18.3                                                                                                                                                     |
 | `build`          | PR, push                               | `bun run build`                                                                                                                                                                            |
@@ -88,7 +88,7 @@ Secrets and variables are repository-level with a `STAGING_` or `PRODUCTION_` pr
 ## 6. Release
 
 1. Merge `development` → `staging`. CI deploys staging and waits until it is healthy. Check the app on staging.
-2. If the release needs a schema change, migrate production by hand (`bun run prisma:deploy` against the production database). Keep migrations backward compatible: the old image runs until the deploy finishes.
+2. If the release changes the schema, reset the production database by hand: `bun run prisma:reset` with `DATABASE_URL` pointing at it drops every table and applies the new `0_init`. **All data is lost.** `prisma/migrations/` holds only `0_init`, so `prisma:deploy` treats a database that already ran it as up to date and never applies a change.
 3. Merge `staging` → `main`. `release.yaml` deploys production at once. There is no approval step: the merge is the release decision.
 
 ## 7. Rollback

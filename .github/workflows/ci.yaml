@@ -48,6 +48,8 @@ jobs:
    # noUnresolvedImports needs the generated client
    - run: bun run prisma:generate
    - run: bun run lint
+   # prisma/migrations/0_init must equal the SQL of the current schema
+   - run: bun run prisma:init:check
 
  typecheck:
   name: typecheck
