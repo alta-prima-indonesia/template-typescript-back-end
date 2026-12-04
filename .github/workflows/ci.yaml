@@ -255,8 +255,11 @@ jobs:
    contents: read
    packages: write
   steps:
-   # Deploy to the server. Commented out: this template has no server. To enable, uncomment, set the STAGING_COOLIFY_URL
-   # and STAGING_COOLIFY_APP_UUID variables and the STAGING_COOLIFY_TOKEN secret (.github/workflows/README.md §5)
+   # TODO(deploy): the template has no live server, so the deploy hook is commented out. To enable it:
+   #   1. Create the Coolify application that pulls this image (.github/workflows/README.md §5).
+   #   2. Set the STAGING_COOLIFY_URL and STAGING_COOLIFY_APP_UUID variables and the STAGING_COOLIFY_TOKEN secret.
+   #   3. Uncomment the steps between the BEGIN and END lines.
+   # BEGIN deploy hook (staging)
    # - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
    # - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
    #   with:
@@ -267,6 +270,7 @@ jobs:
    #    COOLIFY_TOKEN: ${{ secrets.STAGING_COOLIFY_TOKEN }}
    #    COOLIFY_URL: ${{ vars.STAGING_COOLIFY_URL }}
    #   run: bun scripts/deploy.ts
+   # END deploy hook (staging)
    - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
    - name: Resolve the image name
      run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"

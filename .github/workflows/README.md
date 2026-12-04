@@ -2,7 +2,7 @@
 
 GitHub Actions builds, tests and releases. Coolify only pulls images from GHCR and never builds.
 
-The template has no servers, so the Coolify deploy steps are commented out in `ci.yaml` (`deploy-staging`) and `release.yaml` (`deploy`). Until they are enabled, a merge only pushes and tags images. To enable them, see [§5](#5-setup).
+The template has no servers, so the Coolify deploy steps are commented out in `ci.yaml` (`deploy-staging`) and `release.yaml` (`deploy`). Until they are enabled, a merge only pushes and tags images. Each block is marked `TODO(deploy)` with `BEGIN` and `END` lines; to enable it, see [§5](#5-setup).
 
 ## 1. Branch Flow
 
@@ -81,7 +81,7 @@ All tags live in `ghcr.io/<owner>/<repo>`.
 | Coolify            | Leave the dashboard health check off, so the image's `HEALTHCHECK` applies. An HTTP check needs `curl`, which the image does not have          |
 | Coolify            | Settings → Advanced: enable **API Access**. Without it, the API answers `403 API is disabled.`                                                 |
 
-To enable a deploy, set that environment's variables and secret, then uncomment the deploy block in `deploy-staging` (`ci.yaml`) or `deploy` (`release.yaml`). Enable staging before production: until staging deploys, `:tree-` only means the image passed the CI smoke test, not that it ran on a server.
+To enable a deploy, set that environment's variables and secret, then uncomment the lines between `BEGIN deploy hook` and `END deploy hook` under `TODO(deploy)` in `deploy-staging` (`ci.yaml`) or `deploy` (`release.yaml`). Enable staging before production: until staging deploys, `:tree-` only means the image passed the CI smoke test, not that it ran on a server.
 
 Secrets and variables are repository-level with a `STAGING_` or `PRODUCTION_` prefix, because GitHub Free has no environment protection for private repositories.
 
