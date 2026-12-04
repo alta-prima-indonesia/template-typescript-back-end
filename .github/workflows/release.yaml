@@ -1,0 +1,95 @@
+# Production release. Documented in .github/workflows/README.md.
+# A push to main (the merged staging -> main PR) promotes the image staging ran; nothing is rebuilt. The pushed commit's
+# tree hash finds :tree-<tree>, which ci.yaml adds only after staging ran the image. The merge commit has a new SHA but
+# the same tree as staging, so content that never ran on staging has no image and fails before :production moves.
+# Run production migrations before merging into main. The deploy step (Coolify) is commented out until the project has
+# servers.
+# Actions are pinned to commit SHAs; bump them deliberately.
+name: Release
+
+on:
+ push:
+  branches:
+   - main
+
+concurrency:
+ # One release at a time. A newer push cancels a release that is still waiting, so merge again only after the last run
+ group: release
+ cancel-in-progress: false
+
+permissions:
+ contents: read
+
+jobs:
+ promote:
+  name: promote
+  runs-on: ubuntu-latest
+  permissions:
+   contents: read
+   packages: write
+  outputs:
+   tree: ${{ steps.find.outputs.tree }}
+  steps:
+   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+   - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+   # Docker requires lowercase names; GitHub owners may contain capitals
+   - name: Resolve the image name
+     run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+   - name: Log in to GHCR
+     run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+   - id: find
+     name: Find the staging image of this content
+     run: |
+      tree=$(git rev-parse HEAD^{tree})
+      # Only "not found" means the content never ran on staging; other errors (auth, network) are shown as is
+      if ! err=$(docker buildx imagetools inspect "$IMAGE:tree-$tree" 2>&1 >/dev/null); then
+       if grep -qi 'not found' <<< "$err"; then
+        echo "::error::No image for tree $tree: this content never ran on staging. Merge it into staging first, then into main"
+       else
+        echo "::error::Cannot read $IMAGE:tree-$tree: $err"
+       fi
+       exit 1
+      fi
+      revision=$(docker buildx imagetools inspect "$IMAGE:tree-$tree" --format '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}')
+      echo "tree=$tree" >> "$GITHUB_OUTPUT"
+      echo "Promoting $IMAGE:tree-$tree (built from $revision)"
+   # release-<UTC yyyymmdd-hhmmss>-<sha7>: sortable, the rollback handle, and never set by ci.yaml, so prune-images can
+   # tell releases from staging builds. --prefer-index=false copies the manifest as is; a wrapping index would be a
+   # separate package version whose child prune-images could delete
+   - name: Tag it as a release
+     run: |
+      release="release-$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+      echo "Release tag: $release"
+      docker buildx imagetools create --prefer-index=false --tag "$IMAGE:$release" "$IMAGE:tree-${{ steps.find.outputs.tree }}"
+
+ deploy:
+  name: release production
+  needs: promote
+  runs-on: ubuntu-latest
+  permissions:
+   contents: read
+   packages: write
+  steps:
+   - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+   - name: Resolve the image name
+     run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+   - name: Point :production at the released image
+     run: |
+      echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      docker buildx imagetools create --prefer-index=false --tag "$IMAGE:production" "$IMAGE:tree-${{ needs.promote.outputs.tree }}"
+   # TODO(deploy): the template has no live server, so the deploy hook is commented out. To enable it:
+   #   1. Create the Coolify application that pulls this image (.github/workflows/README.md §5).
+   #   2. Set the PRODUCTION_COOLIFY_URL and PRODUCTION_COOLIFY_APP_UUID variables and the PRODUCTION_COOLIFY_TOKEN secret.
+   #   3. Uncomment the steps between the BEGIN and END lines.
+   # BEGIN deploy hook (production)
+   # - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+   # - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+   #   with:
+   #    bun-version: 1.4.4
+   # - name: Deploy and wait until healthy
+   #   env:
+   #    COOLIFY_APP_UUID: ${{ vars.PRODUCTION_COOLIFY_APP_UUID }}
+   #    COOLIFY_TOKEN: ${{ secrets.PRODUCTION_COOLIFY_TOKEN }}
+   #    COOLIFY_URL: ${{ vars.PRODUCTION_COOLIFY_URL }}
+   #   run: bun scripts/deploy.ts
+   # END deploy hook (production)

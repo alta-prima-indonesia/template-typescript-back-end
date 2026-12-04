@@ -40,6 +40,7 @@ Operating guide for AI agents and humans working in this repository. Read it ful
 | `bun run deps:upgrade`          | Upgrade dependencies; holds the Prisma trio at major 7                                |
 | `bun run deps:check`            | After an upgrade: deprecated direct dependencies, `bun audit`, then `check`           |
 | `bun scripts/smoke.ts`          | Smoke check of a running instance (`SMOKE_BASE_URL`, `SMOKE_API_KEY`; see the header) |
+| `bun scripts/deploy.ts`         | Coolify deploy used by CI (`COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_APP_UUID`)        |
 
 Verification commands, in order:
 
@@ -113,7 +114,7 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 
 **Add an environment variable**: `EnvSchema` in `src/env.ts`, `.env.example`, `.env.test.example` (and the CI `env` if required); read it as `env.<KEY>`.
 
-**Start a project from this template**: rename `name` in `package.json` and `compose.yaml`, `API_TITLE` in `src/core/http/openapi.ts` and the `README.md` heading; replace the example `User` model; add publish and deploy steps to `.github/workflows/ci.yaml`; create the `development` and `staging` branches from `main` and import the rulesets in `templates/github-rulesets/` (Settings → Rules → Rulesets → Import a ruleset).
+**Start a project from this template**: rename `name` in `package.json` and `compose.yaml`, `API_TITLE` in `src/core/http/openapi.ts` and the `README.md` heading; replace the example `User` model; then follow the setup in [`.github/workflows/README.md`](.github/workflows/README.md#5-setup): branches, rulesets from `templates/github-rulesets/`, Coolify variables and secrets, and the runner architecture.
 
 ## 7. Stop and Ask the User First
 
@@ -148,20 +149,20 @@ Co-Authored-By: <agent> (when an agent wrote it)
 
 Flag any change here in the PR description.
 
-| Path                                              | Why                                                                |
-| :------------------------------------------------ | :----------------------------------------------------------------- |
-| `src/core/guards/`                                | API key, rate limit                                                |
-| `src/schemas/`                                    | API contract; a shape change breaks clients                        |
-| `src/core/errors/`                                | Stable error `code` values clients rely on                         |
-| `src/env.ts`, `.env.example`, `.env.test.example` | Config validation and secret handling; never commit `.env*` values |
-| `prisma/migrations/`                              | Applied migrations are immutable                                   |
-| `tests/setup.ts`                                  | Guards against a non-test database before tables are truncated     |
-| `Dockerfile`, `.github/workflows/`                | Image build and CI                                                 |
+| Path                                                     | Why                                                                |
+| :------------------------------------------------------- | :----------------------------------------------------------------- |
+| `src/core/guards/`                                       | API key, rate limit                                                |
+| `src/schemas/`                                           | API contract; a shape change breaks clients                        |
+| `src/core/errors/`                                       | Stable error `code` values clients rely on                         |
+| `src/env.ts`, `.env.example`, `.env.test.example`        | Config validation and secret handling; never commit `.env*` values |
+| `prisma/migrations/`                                     | Applied migrations are immutable                                   |
+| `tests/setup.ts`                                         | Guards against a non-test database before tables are truncated     |
+| `Dockerfile`, `.github/workflows/`, `scripts/deploy*.ts` | Image build, CI, staging deploy and production release             |
 
 ## 11. How to Verify a Change
 
 1. Finish setup ([§2](#2-setup-fresh-clone)): `.env`, `.env.test`, PostgreSQL, `bun run prisma:generate`, `bun run prisma:deploy:test`.
 2. Run every command in the [§3](#3-commands) agent table. All must pass. `bun run check` covers lint, typecheck and test.
 3. A change in `src/schemas/` keeps `tests/unit/app-type.test.ts` green.
-4. Branch flow: working branch → `development` → `staging` → `main`, each step through a pull request. Every change reaches `staging` through `development`. A pull request into `development` runs no CI and has no required check: run `bun run check` before you push. CI (`.github/workflows/ci.yaml`) runs on pull requests into `staging` and `main` and on pushes to them: lint, typecheck, test and build as separate jobs, and `validate` passes only when all four pass and the pull request comes from `development` (into `staging`) or `staging` (into `main`). The `staging` and `main` rulesets block the merge until `validate` passes; the rulesets live in `templates/github-rulesets/`.
-5. A change to the `Dockerfile`: `docker build .`, run the image and `bun scripts/smoke.ts` against it (CI does not build the image).
+4. Branch flow: working branch → `development` → `staging` → `main`, each step through a pull request. Every change reaches `staging` through `development`. A pull request into `development` runs no CI and has no required check: run `bun run check` before you push. `ci.yaml` runs on pull requests into `staging` and `main` and on pushes to `staging`; `validate` passes only when lint, typecheck, test and build pass and the pull request comes from `development` (into `staging`) or `staging` (into `main`). A push to `staging` builds and smoke-tests the image, pushes it and deploys staging; a push to `main` runs `release.yaml`, which promotes the staging image to production. The `staging` and `main` rulesets block the merge until `validate` passes. Details: [`.github/workflows/README.md`](.github/workflows/README.md).
+5. A change to the `Dockerfile`: `docker build .`, run the image and `bun scripts/smoke.ts` against it (CI repeats this on a push to `staging`, after the merge).
