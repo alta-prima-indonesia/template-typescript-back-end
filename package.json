@@ -13,6 +13,7 @@
 		"fix": "biome check --fix .",
 		"format": "biome format --write .",
 		"lint": "biome check .",
+		"maintain-loop": "rm -rf node_modules/ bun.lock && bun install && bun run deps:upgrade && bun dedupe && bun prune && bun typecheck && bun biome migrate --write",
 		"prisma:deploy": "prisma migrate deploy",
 		"prisma:deploy:test": "bunx --bun --env-file=.env.test prisma migrate deploy",
 		"prisma:generate": "prisma generate",
