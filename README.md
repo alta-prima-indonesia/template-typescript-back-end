@@ -10,7 +10,7 @@ What is included:
 - Prisma 7 client (`prisma-client` generator, `@prisma/adapter-pg`, Bun runtime) with a multi-file schema in `prisma/`.
 - `GET /health` (liveness), `GET /health/ready` (database readiness), `GET /system/info`, plus a per-route `rateLimitGuard`.
 - Strict Biome rules that enforce the layer boundaries, and a Bun test suite (unit + integration against a real test database).
-- A standalone `bun build --compile` binary in a distroless, non-root Docker image with a built-in healthcheck; `compose.yaml` for local PostgreSQL; GitHub Actions CI on the working branch → `development` → `staging` → `main` flow (lint, typecheck, test and build behind one `validate` check that merging into `staging` and `main` requires; none on `development`).
+- A standalone `bun build --compile` binary in a distroless, non-root Docker image with a built-in healthcheck; `compose.yaml` for local PostgreSQL; GitHub Actions on the working branch → `development` → `staging` → `main` flow: lint, typecheck, test, build and an image smoke test behind one required `validate` check; a merge into `staging` deploys staging, and a merge into `main` promotes that same image to production through Coolify (nothing runs on `development`).
 
 ## Quick Start
 
@@ -45,5 +45,7 @@ Open `http://localhost:3000/docs`.
 ## Docs
 
 [`AGENTS.md`](AGENTS.md): setup, commands, golden rules, where things go, recipes.
+
+[`.github/workflows/`](.github/workflows/README.md): CI, staging deploy, production release, setup and rollback.
 
 [`templates/github-rulesets/`](templates/github-rulesets/README.md): branch rulesets to import into a new repository.

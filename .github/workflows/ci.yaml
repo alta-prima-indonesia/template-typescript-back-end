@@ -1,10 +1,9 @@
-# Validate: lint, typecheck, test and build run as separate jobs on pull requests into staging and main and on pushes to
-# them; `validate` passes only when all four pass and, on a pull request, the branch flow holds. Branch flow:
-# working branch -> development -> staging -> main, each step through a pull request. Nothing runs on a pull request into
-# development or a push to it (run `bun run check` before pushing). `validate` is the required status check of the
-# `staging` and `main` rulesets, so a pull request cannot merge while it is pending or failing. Renaming it blocks every
-# merge: update the rulesets with it.
-# Actions are pinned to commit SHAs (supply-chain guard, like minimumReleaseAge for packages); bump them deliberately.
+# CI and staging release. Documented in .github/workflows/README.md.
+# - PR into staging: gate (lint, typecheck, test, build) + arm64 image smoke test. PR into main: gate only.
+# - Push to staging (a merged PR): the same, then push the image to GHCR, deploy it to staging and tag it :tree-<tree>.
+# - Nothing runs for development. A push to main runs release.yaml only.
+# - `validate` is the required status check of the staging and main rulesets. Renaming it blocks every merge.
+# Actions are pinned to commit SHAs; bump them deliberately.
 name: CI
 
 on:
@@ -15,11 +14,14 @@ on:
  push:
   branches:
    - staging
-   - main
+ schedule:
+  # Mondays 03:17 UTC
+  - cron: "17 3 * * 1"
  workflow_dispatch:
 
 concurrency:
- group: ${{ github.workflow }}-${{ github.ref }}
+ # A push run (image push, deploy) is never cancelled; a newer commit cancels an older PR run
+ group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -33,6 +35,7 @@ env:
 jobs:
  lint:
   name: lint
+  if: github.event_name != 'schedule'
   runs-on: ubuntu-latest
   steps:
    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,12 +43,13 @@ jobs:
      with:
       bun-version: ${{ env.BUN_VERSION }}
    - run: bun install --frozen-lockfile
-   # noUnresolvedImports resolves @/generated/prisma/* imports, so the client must exist
+   # noUnresolvedImports needs the generated client
    - run: bun run prisma:generate
    - run: bun run lint
 
  typecheck:
   name: typecheck
+  if: github.event_name != 'schedule'
   runs-on: ubuntu-latest
   steps:
    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,6 +62,7 @@ jobs:
 
  build:
   name: build
+  if: github.event_name != 'schedule'
   runs-on: ubuntu-latest
   steps:
    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,6 +75,7 @@ jobs:
 
  test:
   name: test
+  if: github.event_name != 'schedule'
   runs-on: ubuntu-latest
   services:
    postgres:
@@ -99,9 +105,110 @@ jobs:
      run: echo "API_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
    - run: bun install --frozen-lockfile
    - run: bun run prisma:generate
-   # tests/setup.ts does not migrate: the test database gets the schema here
+   # tests/setup.ts does not migrate
    - run: bun run prisma:deploy
    - run: bun run test
+
+ image:
+  name: image
+  needs:
+   - lint
+   - typecheck
+   - test
+   - build
+  # Not on a PR into main: release.yaml promotes the image staging ran (build once)
+  if: github.event_name != 'schedule' && github.base_ref != 'main'
+  # arm64 servers (AWS t4g). For x86 servers use ubuntu-latest. Without ARM runners: ubuntu-latest plus
+  # docker/setup-qemu-action and `platforms: linux/arm64` on the build step
+  runs-on: ubuntu-24.04-arm
+  permissions:
+   contents: read
+   packages: write
+  services:
+   postgres:
+    image: postgres:18.3
+    env:
+     POSTGRES_DB: smoke
+     POSTGRES_PASSWORD: app
+     POSTGRES_USER: app
+    ports:
+     - 5432:5432
+    options: >-
+     --health-cmd "pg_isready -U app -d smoke"
+     --health-interval 2s
+     --health-timeout 5s
+     --health-retries 20
+  env:
+   SMOKE_DATABASE_URL: postgresql://app:app@127.0.0.1:5432/smoke
+  outputs:
+   tree: ${{ steps.ids.outputs.tree }}
+  steps:
+   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+   # The tree hash names the content, not the commit: release.yaml finds this image again from the merge commit on main
+   - id: ids
+     run: echo "tree=$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
+   - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+   - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+     with:
+      context: .
+      load: true
+      tags: smoke:${{ github.sha }}
+      build-args: APP_VERSION=${{ github.sha }}
+      labels: |
+       org.opencontainers.image.revision=${{ github.sha }}
+       org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+   - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+     with:
+      bun-version: ${{ env.BUN_VERSION }}
+   - run: bun install --frozen-lockfile
+   # The real schema, so smoke checks can query tables through the compiled binary
+   - name: Migrate the smoke database
+     env:
+      DATABASE_URL: ${{ env.SMOKE_DATABASE_URL }}
+     run: bun run prisma:deploy
+   - name: Run the image
+     run: |
+      key=$(openssl rand -hex 32)
+      echo "SMOKE_API_KEY=$key" >> "$GITHUB_ENV"
+      # NODE_ENV=development: production requires DB_SSL=true, which the throwaway database lacks
+      docker run -d --name smoke --network host \
+       -e NODE_ENV=development -e PORT=3000 -e LOG_LEVEL=warn \
+       -e DATABASE_URL="$SMOKE_DATABASE_URL" -e DB_SSL=false \
+       -e API_KEY="$key" \
+       "smoke:${{ github.sha }}"
+   - name: Wait for the image HEALTHCHECK
+     run: |
+      for i in $(seq 1 30); do
+       status=$(docker inspect -f '{{.State.Health.Status}}' smoke)
+       [ "$status" = healthy ] && exit 0
+       sleep 2
+      done
+      docker logs smoke
+      echo "::error::container is $status"
+      exit 1
+   - name: Smoke check
+     env:
+      SMOKE_BASE_URL: http://127.0.0.1:3000
+      SMOKE_EXPECTED_VERSION: ${{ github.sha }}
+     run: bun scripts/smoke.ts
+   - name: Graceful shutdown on SIGTERM
+     run: |
+      docker stop --time 10 smoke
+      code=$(docker inspect -f '{{.State.ExitCode}}' smoke)
+      [ "$code" = 0 ] || { docker logs smoke; echo "::error::exit code $code after SIGTERM"; exit 1; }
+   # Docker requires lowercase names; GitHub owners may contain capitals
+   - name: Resolve the image name
+     if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+     run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+   # :tree- is added by deploy-staging, after staging ran the image healthy
+   - name: Push to GHCR
+     if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+     run: |
+      echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      for tag in "sha-${{ github.sha }}" staging; do
+       docker tag "smoke:${{ github.sha }}" "$IMAGE:$tag"
+       docker push "$IMAGE:$tag"
+      done
 
  validate:
   name: validate
@@ -110,11 +217,12 @@ jobs:
    - typecheck
    - test
    - build
+   - image
   # always(): a failed or cancelled job must fail this check, not skip it (a skipped required check counts as passed)
-  if: always()
+  if: always() && github.event_name != 'schedule'
   runs-on: ubuntu-latest
   steps:
-   # staging takes only development, main takes only staging: every change reaches staging through development
+   # GitHub cannot restrict a PR's source branch, so the flow is enforced at merge time
    - name: Require the branch flow
      if: github.event_name == 'pull_request'
      env:
@@ -132,9 +240,115 @@ jobs:
       fi
    - name: Require every job to succeed
      env:
-      RESULTS: ${{ join(needs.*.result, ' ') }}
+      BASE: ${{ github.base_ref }}
+      NEEDS: ${{ toJSON(needs) }}
      run: |
-      echo "Job results: $RESULTS"
-      for result in $RESULTS; do
-       [ "$result" = success ] || exit 1
-      done
+      echo "$NEEDS" | jq -r 'to_entries[] | "\(.key) \(.value.result)"' | {
+       status=0
+       while read -r job result; do
+        echo "$job: $result"
+        # A PR into main builds no image
+        [ "$job" = image ] && [ "$BASE" = main ] && [ "$result" = skipped ] && continue
+        [ "$result" = success ] || status=1
+       done
+       exit "$status"
+      }
+
+ deploy-staging:
+  name: deploy staging
+  if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+  needs: image
+  runs-on: ubuntu-latest
+  permissions:
+   contents: read
+   packages: write
+  steps:
+   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+   # None set: no staging server yet, so skip the deploy. Some set: misconfiguration
+   - name: Check the staging settings
+     id: settings
+     env:
+      COOLIFY_APP_UUID: ${{ vars.STAGING_COOLIFY_APP_UUID }}
+      COOLIFY_TOKEN: ${{ secrets.STAGING_COOLIFY_TOKEN }}
+      COOLIFY_URL: ${{ vars.STAGING_COOLIFY_URL }}
+     run: |
+      if [ -z "$COOLIFY_URL" ] && [ -z "$COOLIFY_APP_UUID" ] && [ -z "$COOLIFY_TOKEN" ]; then
+       echo "::warning::No staging deploy: set the STAGING_COOLIFY_URL and STAGING_COOLIFY_APP_UUID variables and the STAGING_COOLIFY_TOKEN secret"
+       echo "deploy=false" >> "$GITHUB_OUTPUT"
+      elif [ -z "$COOLIFY_URL" ] || [ -z "$COOLIFY_APP_UUID" ] || [ -z "$COOLIFY_TOKEN" ]; then
+       echo "::error::STAGING_COOLIFY_URL, STAGING_COOLIFY_APP_UUID and STAGING_COOLIFY_TOKEN go together"
+       exit 1
+      else
+       echo "deploy=true" >> "$GITHUB_OUTPUT"
+      fi
+   - if: steps.settings.outputs.deploy == 'true'
+     uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+     with:
+      bun-version: ${{ env.BUN_VERSION }}
+   - name: Deploy and wait until healthy
+     if: steps.settings.outputs.deploy == 'true'
+     env:
+      COOLIFY_APP_UUID: ${{ vars.STAGING_COOLIFY_APP_UUID }}
+      COOLIFY_TOKEN: ${{ secrets.STAGING_COOLIFY_TOKEN }}
+      COOLIFY_URL: ${{ vars.STAGING_COOLIFY_URL }}
+     run: bun scripts/deploy.ts
+   - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+   - name: Resolve the image name
+     run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+   # release.yaml promotes only :tree- images. --prefer-index=false keeps the digest (same package version as :sha-)
+   - name: Tag the image as released to staging (:tree-)
+     run: |
+      echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      docker buildx imagetools create --prefer-index=false --tag "$IMAGE:tree-${{ needs.image.outputs.tree }}" "$IMAGE:sha-${{ github.sha }}"
+
+ # Keeps the newest KEEP versions, the KEEP_RELEASES newest `release-` versions and :staging / :production; deletes the
+ # rest (GitHub Free: 500 MB of package storage). A release whose :tree- image was deleted must go through staging again
+ prune-images:
+  name: prune images
+  if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+  needs: deploy-staging
+  runs-on: ubuntu-latest
+  permissions:
+   packages: write
+  env:
+   GH_TOKEN: ${{ github.token }}
+   KEEP: "3"
+   KEEP_RELEASES: "2"
+  steps:
+   - name: Delete old image versions
+     run: |
+      set -o pipefail
+      # Packages live under /orgs for an organization, /users for a personal account; the package is named after the repo
+      owner="$GITHUB_REPOSITORY_OWNER"
+      scope=$([ "$(gh api "/users/$owner" --jq .type)" = Organization ] && echo orgs || echo users)
+      VERSIONS="/$scope/$owner/packages/container/${GITHUB_REPOSITORY#*/}/versions"
+      VERSIONS="${VERSIONS,,}"
+      gh api --paginate "$VERSIONS?per_page=100" | jq -s 'add' > versions.json
+      jq -r --argjson keep "$KEEP" --argjson keepReleases "$KEEP_RELEASES" '
+       def tags: .metadata.container.tags // [];
+       sort_by(.created_at) | reverse
+       | ([.[] | select(tags | any(startswith("release-")))][:$keepReleases] | map(.id)) as $releases
+       | to_entries
+       | map(select(.key >= $keep and (.value.id | IN($releases[]) | not) and (.value | tags | any(. == "staging" or . == "production") | not)))
+       | .[].value | "\(.id) \(.metadata.container.tags | join(","))"' versions.json > prune.txt
+      if [ ! -s prune.txt ]; then
+       echo "Nothing to prune"
+       exit 0
+      fi
+      while read -r id tags; do
+       echo "Deleting version $id (${tags:-untagged})"
+       gh api -X DELETE "$VERSIONS/$id" >/dev/null
+      done < prune.txt
+
+ audit:
+  name: dependency audit (weekly)
+  if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+  runs-on: ubuntu-latest
+  steps:
+   - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+   - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+     with:
+      bun-version: ${{ env.BUN_VERSION }}
+   - run: bun install --frozen-lockfile
+   # Deprecated direct dependencies and `bun audit` against the accepted advisories
+   - run: bun scripts/check-deps.ts
