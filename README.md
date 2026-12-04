@@ -10,7 +10,7 @@ What is included:
 - Prisma 7 client (`prisma-client` generator, `@prisma/adapter-pg`, Bun runtime) with a multi-file schema in `prisma/`.
 - `GET /health` (liveness), `GET /health/ready` (database readiness), `GET /system/info`, plus a per-route `rateLimitGuard`.
 - Strict Biome rules that enforce the layer boundaries, and a Bun test suite (unit + integration against a real test database).
-- A standalone `bun build --compile` binary in a distroless, non-root Docker image with a built-in healthcheck; `compose.yaml` for local PostgreSQL; GitHub Actions CI (lint, typecheck, test and build as separate checks; merging into `main` requires lint, typecheck and build).
+- A standalone `bun build --compile` binary in a distroless, non-root Docker image with a built-in healthcheck; `compose.yaml` for local PostgreSQL; GitHub Actions CI (lint, typecheck, test and build as separate jobs behind one `validate` check that merging into `staging` and `main` requires).
 
 ## Quick Start
 

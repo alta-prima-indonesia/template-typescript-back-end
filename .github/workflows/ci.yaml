@@ -1,6 +1,7 @@
 # Validate: lint, typecheck, test and build run as separate jobs on every pull request and on pushes to the main
-# branches. Each job name is a status check; the `main` ruleset requires lint, typecheck and build, so a pull request
-# cannot merge while one of them is pending or failing. Renaming a job breaks that rule: update the ruleset with it.
+# branches; `validate` passes only when all four pass. Its name is the required status check of the `staging` and `main`
+# rulesets (branch flow: feature -> development -> staging -> main), so a pull request cannot merge while a job is
+# pending or failing. Renaming `validate` blocks every merge: update the rulesets with it.
 # Actions are pinned to commit SHAs (supply-chain guard, like minimumReleaseAge for packages); bump them deliberately.
 name: CI
 
@@ -97,3 +98,23 @@ jobs:
    # tests/setup.ts does not migrate: the test database gets the schema here
    - run: bun run prisma:deploy
    - run: bun run test
+
+ validate:
+  name: validate
+  needs:
+   - lint
+   - typecheck
+   - test
+   - build
+  # always(): a failed or cancelled job must fail this check, not skip it (a skipped required check counts as passed)
+  if: always()
+  runs-on: ubuntu-latest
+  steps:
+   - name: Require every job to succeed
+     env:
+      RESULTS: ${{ join(needs.*.result, ' ') }}
+     run: |
+      echo "Job results: $RESULTS"
+      for result in $RESULTS; do
+       [ "$result" = success ] || exit 1
+      done

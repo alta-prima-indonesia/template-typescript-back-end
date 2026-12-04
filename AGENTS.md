@@ -163,5 +163,5 @@ Flag any change here in the PR description.
 1. Finish setup ([§2](#2-setup-fresh-clone)): `.env`, `.env.test`, PostgreSQL, `bun run prisma:generate`, `bun run prisma:deploy:test`.
 2. Run every command in the [§3](#3-commands) agent table. All must pass. `bun run check` covers lint, typecheck and test.
 3. A change in `src/schemas/` keeps `tests/unit/app-type.test.ts` green.
-4. CI (`.github/workflows/ci.yaml`) runs lint, typecheck, test and build as separate checks on every pull request; the `main` ruleset blocks the merge until lint, typecheck and build pass.
+4. CI (`.github/workflows/ci.yaml`) runs lint, typecheck, test and build as separate jobs on every pull request, and `validate` passes only when all four pass. Branch flow: feature → `development` → `staging` → `main`; the `staging` and `main` rulesets block the merge until `validate` passes.
 5. A change to the `Dockerfile`: `docker build .`, run the image and `bun scripts/smoke.ts` against it (CI does not build the image).
