@@ -49,6 +49,11 @@ export const EnvSchema = vPipe(
 			]),
 			vTransform((val) => val === 'true'),
 		),
+		// Access-token lifetime in seconds (default 15 minutes). jwtGuard reads the session on every request, so a revoked
+		// session is refused at once whatever this is
+		JWT_AT_EXPIRES_SEC: vOptional(PositiveIntSchema, '900'),
+		// HS256 needs at least a 256-bit key (RFC 7518 §3.2); also rejects the (shorter) .env.example placeholder
+		JWT_AT_SECRET: vPipe(vString(), vMinLength(32)),
 		// Unset: debug in development, info in production, silent in test (src/core/logger/logger.ts)
 		LOG_LEVEL: vOptional(
 			vPicklist([
@@ -70,6 +75,8 @@ export const EnvSchema = vPipe(
 			'development',
 		),
 		PORT: vOptional(PositiveIntSchema, '3000'),
+		// Refresh-token lifetime in seconds (default 7 days); sliding: counted from the last refresh
+		REFRESH_TOKEN_EXPIRES_SEC: vOptional(PositiveIntSchema, '604800'),
 	}),
 	// DB_SSL is the only TLS switch: pg merges TLS parameters from the connection string over the `ssl` option (src/prisma.ts)
 	vForward(

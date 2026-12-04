@@ -1,0 +1,28 @@
+// One row per sign-in: the access token's `sid` and the refresh-token family (rotation and reuse detection)
+model Session {
+  // Identity
+  id String @id @default(uuid(7)) @db.Uuid
+
+  // Data
+  // The newest refresh token's expiresAt: sliding, extended by every refresh
+  expiresAt  DateTime  @db.Timestamptz(3)
+  // Set by logout, change-password (other sessions) and reuse detection (every session of the account)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  loggedInAt DateTime  @default(now()) @db.Timestamptz(3)
+  // From x-client-ip / x-client-timezone; recorded only, never used for a decision
+  ipAddress  String?   @db.Inet
+  timezone   String?   @db.VarChar(64)
+
+  // Timestamps
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  // Relations
+  credentialId  String         @db.Uuid
+  credential    Credential     @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  // Behaviors
+  @@index([expiresAt])
+  @@index([credentialId, revokedAt, expiresAt])
+}

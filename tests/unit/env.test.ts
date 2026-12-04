@@ -7,6 +7,7 @@ const BASE = {
 	API_KEY: 'k'.repeat(32),
 	DATABASE_URL: 'postgresql://app@db.example.com:5432/app?schema=public',
 	DB_SSL: 'true',
+	JWT_AT_SECRET: 's'.repeat(32),
 }
 
 const PRODUCTION = {
@@ -46,6 +47,17 @@ describe('EnvSchema', () => {
 			}),
 		).toEqual([
 			'API_KEY',
+		])
+	})
+
+	test('a JWT_AT_SECRET shorter than 32 characters is rejected', () => {
+		expect(
+			issueKeys({
+				...BASE,
+				JWT_AT_SECRET: 'short',
+			}),
+		).toEqual([
+			'JWT_AT_SECRET',
 		])
 	})
 
