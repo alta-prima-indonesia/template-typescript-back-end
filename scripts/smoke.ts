@@ -76,6 +76,12 @@ const call = async (
 	}
 }
 
+// Undefined while the instance is unreachable, so a deploy that is still starting keeps the poll going
+const readLiveVersion = (): Promise<unknown> =>
+	call('GET', INFO_PATH)
+		.then((res) => res.body?.data?.version)
+		.catch(() => undefined)
+
 const expectStatus = async (check: string, expected: number, request: ReturnType<typeof call>) => {
 	const res = await request.catch((error: unknown) => fail(check, String(error)))
 
@@ -101,18 +107,11 @@ if (expectedVersion) {
 	}
 
 	const deadline = Date.now() + waitSeconds * 1000
-	let live: unknown
+	let live = await readLiveVersion()
 
-	for (;;) {
-		live = await call('GET', INFO_PATH)
-			.then((res) => res.body?.data?.version)
-			.catch(() => undefined)
-
-		if (live === expectedVersion || Date.now() >= deadline) {
-			break
-		}
-
+	while (live !== expectedVersion && Date.now() < deadline) {
 		await sleep(POLL_INTERVAL_MS)
+		live = await readLiveVersion()
 	}
 
 	if (live !== expectedVersion) {

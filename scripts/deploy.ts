@@ -150,27 +150,27 @@ const deploymentUuid = queued.deployments?.[0]?.deployment_uuid ?? fail('deploy'
 pass(`deployment ${deploymentUuid} queued (${queued.deployments?.[0]?.message ?? 'no message'})`)
 
 // 2. Wait for Coolify to pull the image and start the new container
-for (;;) {
+let deploymentStatus: string | undefined
+
+while (deploymentStatus !== 'finished') {
 	const deployment = await api<Deployment>('GET', `/deployments/${encodeURIComponent(deploymentUuid)}`).catch((error: unknown) => {
 		failIfPermanent('deployment status', error)
 
 		return null
 	})
-	const status = deployment?.status
+	deploymentStatus = deployment?.status
 
-	if (status === 'finished') {
-		break
+	if (deploymentStatus && DEPLOYMENT_FAILED.includes(deploymentStatus)) {
+		fail('deployment', `${deploymentStatus}; last log lines:\n${logTail(deployment?.logs)}`)
 	}
 
-	if (status && DEPLOYMENT_FAILED.includes(status)) {
-		fail('deployment', `${status}; last log lines:\n${logTail(deployment?.logs)}`)
-	}
+	if (deploymentStatus !== 'finished') {
+		if (Date.now() >= deployDeadline) {
+			fail('deployment', `not finished after ${deployWaitSec} s (status ${String(deploymentStatus)})`)
+		}
 
-	if (Date.now() >= deployDeadline) {
-		fail('deployment', `not finished after ${deployWaitSec} s (status ${String(status)})`)
+		await sleep(DEPLOYMENT_POLL_MS)
 	}
-
-	await sleep(DEPLOYMENT_POLL_MS)
 }
 
 pass('deployment finished (image pulled, new container started)')
