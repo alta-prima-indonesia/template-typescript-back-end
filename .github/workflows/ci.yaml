@@ -1,15 +1,19 @@
-# Validate: lint, typecheck, test and build run as separate jobs on every pull request and on pushes to the main
-# branches; `validate` passes only when all four pass. Its name is the required status check of the `staging` and `main`
-# rulesets (branch flow: feature -> development -> staging -> main), so a pull request cannot merge while a job is
-# pending or failing. Renaming `validate` blocks every merge: update the rulesets with it.
+# Validate: lint, typecheck, test and build run as separate jobs on pull requests into staging and main and on pushes to
+# them; `validate` passes only when all four pass and, on a pull request, the branch flow holds. Branch flow:
+# working branch -> development -> staging -> main, each step through a pull request. Nothing runs on a pull request into
+# development or a push to it (run `bun run check` before pushing). `validate` is the required status check of the
+# `staging` and `main` rulesets, so a pull request cannot merge while it is pending or failing. Renaming it blocks every
+# merge: update the rulesets with it.
 # Actions are pinned to commit SHAs (supply-chain guard, like minimumReleaseAge for packages); bump them deliberately.
 name: CI
 
 on:
  pull_request:
+  branches:
+   - staging
+   - main
  push:
   branches:
-   - development
    - staging
    - main
  workflow_dispatch:
@@ -110,6 +114,22 @@ jobs:
   if: always()
   runs-on: ubuntu-latest
   steps:
+   # staging takes only development, main takes only staging: every change reaches staging through development
+   - name: Require the branch flow
+     if: github.event_name == 'pull_request'
+     env:
+      BASE: ${{ github.base_ref }}
+      HEAD: ${{ github.head_ref }}
+     run: |
+      case "$BASE" in
+       staging) expected=development ;;
+       main) expected=staging ;;
+       *) exit 0 ;;
+      esac
+      if [ "$HEAD" != "$expected" ]; then
+       echo "::error::A pull request into $BASE must come from $expected, not $HEAD"
+       exit 1
+      fi
    - name: Require every job to succeed
      env:
       RESULTS: ${{ join(needs.*.result, ' ') }}
