@@ -68,18 +68,18 @@ All tags live in `ghcr.io/<owner>/<repo>`.
 
 ## 5. Setup
 
-| Where              | Step                                                                                                                                           |
-| :----------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub → Branches  | Create `development` and `staging` from `main`                                                                                                 |
-| GitHub → Rulesets  | Import the three files in `templates/github-rulesets/`                                                                                         |
-| GitHub → Variables | `STAGING_COOLIFY_URL` (`https://<coolify-domain>`), `STAGING_COOLIFY_APP_UUID` (the application uuid); the same with a `PRODUCTION_` prefix    |
-| GitHub → Secrets   | `STAGING_COOLIFY_TOKEN`, `PRODUCTION_COOLIFY_TOKEN`: Coolify API tokens with only the `deploy` and `read` permissions                          |
-| GitHub → Packages  | After the first push to `staging`, link the package to the repository and keep it private                                                      |
-| Runners            | `image`                                                                                                                                        | Push to `staging` | Builds the arm64 image, runs it against a migrated database, waits for `HEALTHCHECK`, runs `scripts/smoke.ts`, checks exit code 0 on `SIGTERM`, then pushes `:sha-<commit>` and `:staging` |
-| Server             | `docker login ghcr.io` with a token that has only `read:packages`                                                                              |
-| Coolify            | A **Docker Image** resource per environment: `ghcr.io/<owner>/<repo>:staging` or `:production`, port 3000, the runtime env from `.env.example` |
-| Coolify            | Leave the dashboard health check off, so the image's `HEALTHCHECK` applies. An HTTP check needs `curl`, which the image does not have          |
-| Coolify            | Settings → Advanced: enable **API Access**. Without it, the API answers `403 API is disabled.`                                                 |
+| Where              | Step                                                                                                                                                                                           |
+| :----------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub → Branches  | Create `development` and `staging` from `main`                                                                                                                                                 |
+| GitHub → Rulesets  | Import the three files in `templates/github-rulesets/`                                                                                                                                         |
+| GitHub → Variables | `STAGING_COOLIFY_URL` (`https://<coolify-domain>`), `STAGING_COOLIFY_APP_UUID` (the application uuid); the same with a `PRODUCTION_` prefix                                                    |
+| GitHub → Secrets   | `STAGING_COOLIFY_TOKEN`, `PRODUCTION_COOLIFY_TOKEN`: Coolify API tokens with only the `deploy` and `read` permissions                                                                          |
+| GitHub → Packages  | After the first push to `staging`, link the package to the repository and keep it private                                                                                                      |
+| Runners            | `image` uses `ubuntu-24.04-arm` for arm64 servers. For x86 servers, use `ubuntu-latest`. Without ARM runners, use `ubuntu-latest` with `docker/setup-qemu-action` and `platforms: linux/arm64` |
+| Server             | `docker login ghcr.io` with a token that has only `read:packages`                                                                                                                              |
+| Coolify            | A **Docker Image** resource per environment: `ghcr.io/<owner>/<repo>:staging` or `:production`, port 3000, the runtime env from `.env.example`                                                 |
+| Coolify            | Leave the dashboard health check off, so the image's `HEALTHCHECK` applies. An HTTP check needs `curl`, which the image does not have                                                          |
+| Coolify            | Settings → Advanced: enable **API Access**. Without it, the API answers `403 API is disabled.`                                                                                                 |
 
 To enable a deploy, set that environment's variables and secret, then uncomment the lines between `BEGIN deploy hook` and `END deploy hook` under `TODO(deploy)` in `deploy-staging` (`ci.yaml`) or `deploy` (`release.yaml`). Enable staging before production: until staging deploys, `:tree-` only means the image passed the CI smoke test, not that it ran on a server.
 
@@ -103,7 +103,7 @@ The previous release is always kept. For an older one, revert the change on `dev
 
 | Script                     | Used by                    | Does                                                                                                                                  |
 | :------------------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| `scripts/smoke.ts`         | `image`                    | Push to `staging`                                                                                                                     | Builds the arm64 image, runs it against a migrated database, waits for `HEALTHCHECK`, runs `scripts/smoke.ts`, checks exit code 0 on `SIGTERM`, then pushes `:sha-<commit>` and `:staging` |
+| `scripts/smoke.ts`         | `image`                    | Checks a running instance: version, liveness, readiness, API key                                                                      |
 | `scripts/deploy.ts`        | `deploy-staging`, `deploy` | Queues a Coolify deployment, waits until it finishes, then waits until the application reports `running:healthy` 7 times in a row     |
 | `scripts/deploy-health.ts` | `scripts/deploy.ts`        | The health verdict, without I/O: `exited` and `restarting` fail at once; `degraded` and `:unhealthy` fail after 3 reads spanning 60 s |
 | `scripts/check-deps.ts`    | `audit`                    | Deprecated direct dependencies and `bun audit`                                                                                        |

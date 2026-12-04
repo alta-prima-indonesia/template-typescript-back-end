@@ -32,8 +32,20 @@ export type ApiResponse<T = unknown> = {
 
 export type AppEnv = {
 	Variables: RequestIdVariables & {
+		// Set by jwtGuard; read through getAuth(c)
+		auth?: AuthContext
 		// Set by requestLogger; read through getLogger(c)
 		logger?: pino.Logger
 		prisma: PrismaClient
 	}
+}
+
+// Resolved by jwtGuard from the session (`sid`); the token carries no identity claims
+export type AuthContext = {
+	credentialId: string
+	// Snapshot taken by the guard with the session read (no second Credential query); not updated if the handler
+	// changes it, e.g. change-password clears the flag
+	isPasswordChangeRequired: boolean
+	sessionId: string
+	userId: string
 }

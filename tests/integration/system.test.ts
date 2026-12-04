@@ -214,6 +214,9 @@ describe('GET /openapi.json', () => {
 						get?: {
 							security: unknown[]
 						}
+						post?: {
+							security: unknown[]
+						}
 					}
 				>
 			>
@@ -225,11 +228,28 @@ describe('GET /openapi.json', () => {
 			'/health',
 			'/health/ready',
 			'/system/info',
+			'/v1/auth/change-password',
+			'/v1/auth/login',
+			'/v1/auth/logout',
+			'/v1/auth/refresh',
+			'/v1/auth/userdata',
+			'/v1/auth/verify',
 		])
 		expect(spec.paths['/health']?.get?.security).toEqual([])
 		expect(spec.paths['/system/info']?.get?.security).toEqual([
 			{
 				apiKey: [],
+			},
+		])
+		expect(spec.paths['/v1/auth/login']?.post?.security).toEqual([
+			{
+				apiKey: [],
+			},
+		])
+		expect(spec.paths['/v1/auth/verify']?.get?.security).toEqual([
+			{
+				apiKey: [],
+				bearerAuth: [],
 			},
 		])
 	})
