@@ -45,3 +45,5 @@ Open `http://localhost:3000/docs`.
 ## Docs
 
 [`AGENTS.md`](AGENTS.md): setup, commands, golden rules, where things go, recipes.
+
+[`templates/github-rulesets/`](templates/github-rulesets/README.md): branch rulesets to import into a new repository.
