@@ -22,6 +22,7 @@ const SECRET_KEYS = [
 	'newPassword',
 	'oldPassword',
 	'password',
+	'passwordHash',
 	'refreshToken',
 	'x-api-key',
 ]

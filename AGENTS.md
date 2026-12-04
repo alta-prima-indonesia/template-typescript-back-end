@@ -4,9 +4,10 @@ Operating guide for AI agents and humans working in this repository. Read it ful
 
 ## 1. What This Is
 
-- A blank back-end API template: Bun + Hono + Prisma 7 (PostgreSQL) + Valibot, written in TypeScript, linted and formatted by Biome, shipped as a Docker image. It holds the core infrastructure only (errors, guards, validation, logging, OpenAPI, health) and no business logic.
+- A blank back-end API template: Bun + Hono + Prisma 7 (PostgreSQL) + Valibot, written in TypeScript, linted and formatted by Biome, shipped as a Docker image. It holds the core infrastructure only (errors, guards, validation, logging, OpenAPI, health, auth) and no business logic.
 - `GET /openapi.json` serves the OpenAPI 3.1 document (hono-openapi). With `NODE_ENV` explicitly `development` or `test`, `GET /docs` renders it (Scalar).
 - Every request except the health probes (and `/docs` outside production) carries `x-api-key`. There is no CORS: the API is meant to be called server-to-server (for example from a BFF).
+- Auth (`/v1/auth`): email and password login against `Credential`, an HS256 access token whose only claim is `sid` (the `Session` id), and an opaque refresh token stored as a SHA-256 hash and rotated on every refresh (the session is the token family; a reused rotated token revokes every session of the account). `jwtGuard()` reads the session on every request, so logout, revocation and suspension apply at once. Failed logins are rate-limited per client IP (`x-client-ip`).
 - `src/schemas/` is the API contract: request and response schemas (Valibot), their inferred types and the route paths. It imports only `valibot` and itself, so a client can copy it verbatim.
 - `AppType` from `src/app.ts` is the type-level contract: `tests/unit/app-type.test.ts` reads it with `hc` to prove each route returns its `src/schemas` type.
 - The database schema and migrations live in `prisma/`; the generated client goes to `src/generated/prisma` (gitignored).
@@ -14,7 +15,7 @@ Operating guide for AI agents and humans working in this repository. Read it ful
 ## 2. Setup (Fresh Clone)
 
 1. `bun install` (Bun 1.4.4, see `packageManager`; `package.json` uses `^` ranges except the exact Prisma trio, `bun.lock` pins the installed versions, and `bunfig.toml` sets a 3-day minimum release age).
-2. `cp .env.example .env` and fill it (`API_KEY`: `openssl rand -hex 32`). `src/env.ts` exits on start if a key is missing or invalid.
+2. `cp .env.example .env` and fill it (`API_KEY` and `AUTH_ACCESS_TOKEN_SECRET`: `openssl rand -hex 32` each). `src/env.ts` exits on start if a key is missing or invalid.
 3. `cp .env.test.example .env.test`. Its `DATABASE_URL` must name a database containing `test`.
 4. `bun run db:up` starts PostgreSQL in Docker (`compose.yaml`) with the database `app`. Any other PostgreSQL works if `.env` and `.env.test` point to it.
 5. `bun run prisma:generate`. Until it runs, typecheck and every Prisma import fail. It needs `DATABASE_URL` set but does not connect.
@@ -82,6 +83,7 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 | Mounting a router              | `src/app.ts` (the only place)                                                                                                        |
 | A new HTTP error               | `src/core/http/status.ts` + `src/core/errors/app-error.ts` (+ `error-codes.ts`)                                                      |
 | Guard / middleware             | `src/core/guards/`                                                                                                                   |
+| Route for a signed-in user     | `describeApi({ access: 'bearer' })`, `jwtGuard()`, then `getAuth(c)` for `userId` / `sessionId` (`src/core/guards/jwt.guard.ts`)     |
 | Response envelope / validation | `src/core/http/response.ts` (`ok`, `okPage` for paginated lists, `okFile` for downloads) / `src/core/http/validator.ts` (`validate`) |
 | OpenAPI operation of a route   | `describeApi()` from `src/core/http/openapi.ts`                                                                                      |
 | Logging                        | `getLogger(c)` from `src/core/logger/logger.ts` (pino); never `console.*` in server code                                             |
@@ -100,7 +102,7 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 2. Schemas: `GetProductParamsSchema` (Request) and `GetProductResponseSchema` (Response) in `product.schemas.ts`; their `…Type` in `product.types.ts`.
 3. Action: `src/modules/product/actions/get-product.action.ts`, typed `(prisma: PrismaTx, params) => Promise<GetProductResponseType>`, explicit `select`, `throw new NotFoundError(...)` when missing.
 4. Route: chain `.get(PRODUCT_ROUTES.DETAIL, describeApi({ access: 'apiKey', data, errors, summary, tag }), validate('param', …), async (c) => ok(c, await getProduct(c.get('prisma'), c.req.valid('param')), 'Product retrieved successfully'))` onto `productRoutes`.
-5. Tests: an integration test (success with `checkContract`, 403 without key, 400, 404), an `expectTypeOf` line in `tests/unit/app-type.test.ts`, and the path in the `/openapi.json` test of `tests/integration/system.test.ts`.
+5. Tests: an integration test (success with `checkContract`, 403 without key, 400, 404; behind `jwtGuard()` also 401 without a token, with `createUser()` and `login()` from `tests/helpers.ts`), an `expectTypeOf` line in `tests/unit/app-type.test.ts`, and the path in the `/openapi.json` test of `tests/integration/system.test.ts`.
 
 **Add a module**: create `src/schemas/<m>/{<m>.constants,<m>.schemas,<m>.types}.ts` and `src/modules/<m>/{<m>.constants,<m>.routes}.ts` + `actions/`, export `<m>Routes` as one chained `new Hono<AppEnv>().basePath(<M>_BASE_PATH)…`, and mount it in `src/app.ts` with `.route(API_PREFIX, <m>Routes)`.
 
@@ -114,7 +116,7 @@ Biome enforces rules 1–3, 7 (imports), 9 and the file roles. Run `bun run lint
 
 **Add an environment variable**: `EnvSchema` in `src/env.ts`, `.env.example`, `.env.test.example` (and the CI `env` if required); read it as `env.<KEY>`.
 
-**Start a project from this template**: rename `name` in `package.json` and `compose.yaml`, `API_TITLE` in `src/core/http/openapi.ts` and the `README.md` heading; replace the example `User` model; then follow the setup in [`.github/workflows/README.md`](.github/workflows/README.md#5-setup): branches, rulesets from `templates/github-rulesets/`, Coolify variables and secrets, and the runner architecture.
+**Start a project from this template**: rename `name` in `package.json` and `compose.yaml`, `API_TITLE` in `src/core/http/openapi.ts` and the `README.md` heading; replace the example `User` model (keep its `credential` relation, or remove the auth module with it); then follow the setup in [`.github/workflows/README.md`](.github/workflows/README.md#5-setup): branches, rulesets from `templates/github-rulesets/`, Coolify variables and secrets, and the runner architecture.
 
 ## 7. Stop and Ask the User First
 
@@ -149,15 +151,15 @@ Co-Authored-By: <agent> (when an agent wrote it)
 
 Flag any change here in the PR description.
 
-| Path                                                     | Why                                                                |
-| :------------------------------------------------------- | :----------------------------------------------------------------- |
-| `src/core/guards/`                                       | API key, rate limit                                                |
-| `src/schemas/`                                           | API contract; a shape change breaks clients                        |
-| `src/core/errors/`                                       | Stable error `code` values clients rely on                         |
-| `src/env.ts`, `.env.example`, `.env.test.example`        | Config validation and secret handling; never commit `.env*` values |
-| `prisma/migrations/`                                     | Applied migrations are immutable                                   |
-| `tests/setup.ts`                                         | Guards against a non-test database before tables are truncated     |
-| `Dockerfile`, `.github/workflows/`, `scripts/deploy*.ts` | Image build, CI, staging deploy and production release             |
+| Path                                                      | Why                                                                |
+| :-------------------------------------------------------- | :----------------------------------------------------------------- |
+| `src/core/auth/`, `src/core/guards/`, `src/modules/auth/` | Access token, refresh token rotation, API key, rate limit          |
+| `src/schemas/`                                            | API contract; a shape change breaks clients                        |
+| `src/core/errors/`                                        | Stable error `code` values clients rely on                         |
+| `src/env.ts`, `.env.example`, `.env.test.example`         | Config validation and secret handling; never commit `.env*` values |
+| `prisma/migrations/`                                      | Applied migrations are immutable                                   |
+| `tests/setup.ts`                                          | Guards against a non-test database before tables are truncated     |
+| `Dockerfile`, `.github/workflows/`, `scripts/deploy*.ts`  | Image build, CI, staging deploy and production release             |
 
 ## 11. How to Verify a Change
 

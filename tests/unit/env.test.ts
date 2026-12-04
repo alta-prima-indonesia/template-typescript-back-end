@@ -5,6 +5,7 @@ import { EnvSchema } from '@/env'
 
 const BASE = {
 	API_KEY: 'k'.repeat(32),
+	AUTH_ACCESS_TOKEN_SECRET: 's'.repeat(32),
 	DATABASE_URL: 'postgresql://app@db.example.com:5432/app?schema=public',
 	DB_SSL: 'true',
 }
@@ -46,6 +47,17 @@ describe('EnvSchema', () => {
 			}),
 		).toEqual([
 			'API_KEY',
+		])
+	})
+
+	test('a AUTH_ACCESS_TOKEN_SECRET shorter than 32 characters is rejected', () => {
+		expect(
+			issueKeys({
+				...BASE,
+				AUTH_ACCESS_TOKEN_SECRET: 'short',
+			}),
+		).toEqual([
+			'AUTH_ACCESS_TOKEN_SECRET',
 		])
 	})
 

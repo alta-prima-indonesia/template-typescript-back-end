@@ -104,7 +104,9 @@ jobs:
       bun-version: ${{ env.BUN_VERSION }}
    # Throwaway value: tests only need it to be valid (src/env.ts)
    - name: Generate test secrets
-     run: echo "API_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+     run: |
+      echo "API_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      echo "AUTH_ACCESS_TOKEN_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
    - run: bun install --frozen-lockfile
    - run: bun run prisma:generate
    # tests/setup.ts does not migrate
@@ -176,7 +178,7 @@ jobs:
       docker run -d --name smoke --network host \
        -e NODE_ENV=development -e PORT=3000 -e LOG_LEVEL=warn \
        -e DATABASE_URL="$SMOKE_DATABASE_URL" -e DB_SSL=false \
-       -e API_KEY="$key" \
+       -e API_KEY="$key" -e AUTH_ACCESS_TOKEN_SECRET="$(openssl rand -hex 32)" \
        "smoke:${{ github.sha }}"
    - name: Wait for the image HEALTHCHECK
      run: |
