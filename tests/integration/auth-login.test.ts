@@ -209,7 +209,7 @@ describe('POST /v1/auth/login', () => {
 		expect(session.timezone).toBeNull()
 	})
 
-	test('access token lifetime is JWT_AT_EXPIRES_SEC, refresh token outlives it', async () => {
+	test('access token lifetime is AUTH_ACCESS_TOKEN_TTL_SEC, refresh token outlives it', async () => {
 		const user = await createUser()
 		const { body } = await request<LoginData>('POST', '/v1/auth/login', {
 			body: {
@@ -220,7 +220,7 @@ describe('POST /v1/auth/login', () => {
 		const accessExpiresAt = Date.parse(body.data?.accessTokenExpiresAt ?? '')
 		const refreshExpiresAt = Date.parse(body.data?.refreshTokenExpiresAt ?? '')
 
-		expect(accessExpiresAt - Date.now()).toBeLessThanOrEqual(env.JWT_AT_EXPIRES_SEC * 1000)
+		expect(accessExpiresAt - Date.now()).toBeLessThanOrEqual(env.AUTH_ACCESS_TOKEN_TTL_SEC * 1000)
 		expect(refreshExpiresAt).toBeGreaterThan(accessExpiresAt)
 	})
 

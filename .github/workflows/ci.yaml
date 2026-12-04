@@ -106,7 +106,7 @@ jobs:
    - name: Generate test secrets
      run: |
       echo "API_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-      echo "JWT_AT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      echo "AUTH_ACCESS_TOKEN_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
    - run: bun install --frozen-lockfile
    - run: bun run prisma:generate
    # tests/setup.ts does not migrate
@@ -178,7 +178,7 @@ jobs:
       docker run -d --name smoke --network host \
        -e NODE_ENV=development -e PORT=3000 -e LOG_LEVEL=warn \
        -e DATABASE_URL="$SMOKE_DATABASE_URL" -e DB_SSL=false \
-       -e API_KEY="$key" -e JWT_AT_SECRET="$(openssl rand -hex 32)" \
+       -e API_KEY="$key" -e AUTH_ACCESS_TOKEN_SECRET="$(openssl rand -hex 32)" \
        "smoke:${{ github.sha }}"
    - name: Wait for the image HEALTHCHECK
      run: |

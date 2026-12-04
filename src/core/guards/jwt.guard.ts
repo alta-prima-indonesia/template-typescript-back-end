@@ -1,8 +1,8 @@
 import { verify } from 'hono/jwt'
 import { safeParse as vSafeParse } from 'valibot'
 
+import { ACCESS_TOKEN_KEY } from '@/core/auth/access-token-key'
 import { JWT_ALGORITHM, JwtPayloadSchema } from '@/core/auth/jwt'
-import { JWT_AT_KEY } from '@/core/auth/jwt-key'
 import { ForbiddenError, UnauthorizedError } from '@/core/errors/app-error'
 import { getLogger } from '@/core/logger/logger'
 
@@ -29,7 +29,7 @@ export const jwtGuard =
 		const token = authHeader.slice(BEARER_PREFIX.length).trim()
 
 		// Only verify() maps to 401; errors from next() must propagate to exceptionFilter
-		const verified = await verify(token, JWT_AT_KEY, JWT_ALGORITHM).catch((error: unknown) => {
+		const verified = await verify(token, ACCESS_TOKEN_KEY, JWT_ALGORITHM).catch((error: unknown) => {
 			throw new UnauthorizedError('Unauthorized: Invalid or expired token', {
 				cause: error,
 			})

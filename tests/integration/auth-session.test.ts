@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { sign } from 'hono/jwt'
 
+import { ACCESS_TOKEN_KEY } from '@/core/auth/access-token-key'
 import { JWT_ALGORITHM } from '@/core/auth/jwt'
-import { JWT_AT_KEY } from '@/core/auth/jwt-key'
 import { prisma } from '@/prisma'
 import { GetUserdataResponseSchema } from '@/schemas/auth/auth.schemas'
 import { CONTRACT_OK, checkContract, createUser, decodeJwtPayload, login, request, resetDb } from '../helpers'
@@ -46,7 +46,7 @@ describe('jwtGuard', () => {
 
 		for (const payload of payloads) {
 			const { body, status } = await request('GET', '/v1/auth/verify', {
-				token: await sign(payload, JWT_AT_KEY, JWT_ALGORITHM),
+				token: await sign(payload, ACCESS_TOKEN_KEY, JWT_ALGORITHM),
 			})
 
 			expect(status).toBe(401)

@@ -1,7 +1,7 @@
 import { sign } from 'hono/jwt'
 
+import { ACCESS_TOKEN_KEY } from '@/core/auth/access-token-key'
 import { JWT_ALGORITHM } from '@/core/auth/jwt'
-import { JWT_AT_KEY } from '@/core/auth/jwt-key'
 import { env } from '@/env'
 import { hashRefreshToken } from '@/modules/auth/utils/hash-refresh-token'
 
@@ -29,16 +29,16 @@ const MS_PER_SECOND = 1000
 export const issueTokens = async (params: Params): Promise<IssuedTokens> => {
 	const iat = Math.floor(params.now.getTime() / MS_PER_SECOND)
 	const payload: JwtPayload = {
-		exp: iat + env.JWT_AT_EXPIRES_SEC,
+		exp: iat + env.AUTH_ACCESS_TOKEN_TTL_SEC,
 		iat,
 		sid: params.sessionId,
 	}
 	const refreshToken = Buffer.from(crypto.getRandomValues(new Uint8Array(REFRESH_TOKEN_BYTES))).toString('base64url')
-	const refreshTokenExpiresAt = new Date(params.now.getTime() + env.REFRESH_TOKEN_EXPIRES_SEC * MS_PER_SECOND)
+	const refreshTokenExpiresAt = new Date(params.now.getTime() + env.AUTH_REFRESH_TOKEN_TTL_SEC * MS_PER_SECOND)
 
 	return {
 		pair: {
-			accessToken: await sign(payload, JWT_AT_KEY, JWT_ALGORITHM),
+			accessToken: await sign(payload, ACCESS_TOKEN_KEY, JWT_ALGORITHM),
 			accessTokenExpiresAt: new Date(payload.exp * MS_PER_SECOND).toISOString(),
 			refreshToken,
 			refreshTokenExpiresAt: refreshTokenExpiresAt.toISOString(),

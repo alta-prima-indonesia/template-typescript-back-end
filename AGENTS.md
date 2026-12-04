@@ -15,7 +15,7 @@ Operating guide for AI agents and humans working in this repository. Read it ful
 ## 2. Setup (Fresh Clone)
 
 1. `bun install` (Bun 1.4.4, see `packageManager`; `package.json` uses `^` ranges except the exact Prisma trio, `bun.lock` pins the installed versions, and `bunfig.toml` sets a 3-day minimum release age).
-2. `cp .env.example .env` and fill it (`API_KEY` and `JWT_AT_SECRET`: `openssl rand -hex 32` each). `src/env.ts` exits on start if a key is missing or invalid.
+2. `cp .env.example .env` and fill it (`API_KEY` and `AUTH_ACCESS_TOKEN_SECRET`: `openssl rand -hex 32` each). `src/env.ts` exits on start if a key is missing or invalid.
 3. `cp .env.test.example .env.test`. Its `DATABASE_URL` must name a database containing `test`.
 4. `bun run db:up` starts PostgreSQL in Docker (`compose.yaml`) with the database `app`. Any other PostgreSQL works if `.env` and `.env.test` point to it.
 5. `bun run prisma:generate`. Until it runs, typecheck and every Prisma import fail. It needs `DATABASE_URL` set but does not connect.

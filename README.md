@@ -23,7 +23,7 @@ bun install
 cp .env.example .env && cp .env.test.example .env.test
 ```
 
-Set `API_KEY` and `JWT_AT_SECRET` in `.env` (`openssl rand -hex 32` each), then:
+Set `API_KEY` and `AUTH_ACCESS_TOKEN_SECRET` in `.env` (`openssl rand -hex 32` each), then:
 
 ```bash
 bun run db:up
