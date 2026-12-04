@@ -43,6 +43,7 @@ Operating guide for AI agents and humans working in this repository. Read it ful
 | `bun run prisma:generate`       | Regenerate `src/generated/prisma` after a schema change                                |
 | `bun run deps:upgrade`          | Upgrade dependencies; holds the Prisma trio at major 7                                 |
 | `bun run deps:check`            | After an upgrade: deprecated direct dependencies, `bun audit`, then `check`            |
+| `bun run maintain-loop`         | Delete `node_modules` and `bun.lock`, reinstall, upgrade, `biome migrate`              |
 | `bun scripts/smoke.ts`          | Smoke check of a running instance (`SMOKE_BASE_URL`, `SMOKE_API_KEY`; see the header)  |
 | `bun scripts/deploy.ts`         | Coolify deploy used by CI (`COOLIFY_URL`, `COOLIFY_TOKEN`, `COOLIFY_APP_UUID`)         |
 
